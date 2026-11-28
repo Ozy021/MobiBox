@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#d6dde8">
+<title>MobiBox – Klien MikroTik bergaya Winbox</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#e4e4e4;color:#000;font:12px Tahoma,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.btn{background:linear-gradient(#fefefe,#e1e1e1);border:1px solid #8f8f8f;border-radius:2px;padding:2px 12px;min-height:23px;min-width:72px;cursor:pointer;white-space:nowrap}
+.btn:active{background:linear-gradient(#d8d8d8,#f2f2f2)}
+.btn:disabled{color:#9a9a9a;border-color:#bbb}
+.btn.def{border-color:#3c6fb5;box-shadow:inset 0 0 0 1px #9cc0ef}
+.f{border:1px solid #9ba5b2;background:#fff;padding:2px 4px;height:22px;border-radius:0;width:100%;min-width:0;outline:none}
+.f:focus{border-color:#3b7bd4}
+.f[readonly]{background:#f3f3f3;color:#333}
+textarea.f{height:auto;font-family:Consolas,"Courier New",monospace;resize:vertical}
+select.f{padding:1px 2px}
+label.ck{display:inline-flex;align-items:center;gap:5px;cursor:pointer;min-height:22px}
+
+/* ---------- Login ---------- */
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#d9dde3;padding:10px;overflow:auto}
+.ldlg{width:100%;max-width:640px;background:#f0f0f0;border:1px solid #7f8894;box-shadow:2px 3px 12px rgba(0,0,0,.35);display:flex;flex-direction:column;max-height:100%}
+.ttl{height:26px;display:flex;align-items:center;padding:0 8px;background:linear-gradient(#dde7f5,#b2c7e4);border-bottom:1px solid #8796ab;font-weight:bold;user-select:none;gap:6px}
+.ttl .lg{width:16px;height:16px;border-radius:3px;background:linear-gradient(135deg,#2b6cd0,#173e7c);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center}
+.lform{display:grid;grid-template-columns:96px 1fr auto;gap:6px 8px;padding:12px 12px 6px;align-items:center}
+.lform>label{text-align:right;grid-column:1}
+.lform>.f,.lform>.row2,.lform>.lopts{grid-column:2}
+.lform>span:empty{grid-column:1}
+.lform .row2{display:flex;gap:6px;align-items:center}
+.lbtns{display:flex;flex-direction:column;gap:6px;grid-row:1/span 5;grid-column:3}
+.lopts{grid-column:2;display:flex;gap:14px;flex-wrap:wrap}
+.lnote{margin:0 12px 6px;padding:6px 8px;background:#fff8d8;border:1px solid #e0c96a;font-size:11px;line-height:1.4}
+.ltabs{padding:0 12px}
+.lgrid{margin:0 12px 6px;height:200px}
+.lfoot{display:flex;justify-content:space-between;padding:4px 12px 8px;color:#555;font-size:11px;gap:8px;flex-wrap:wrap}
+
+/* ---------- App shell ---------- */
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#top{height:30px;display:flex;align-items:center;gap:6px;padding:0 6px;background:linear-gradient(#f7f7f7,#e2e2e2);border-bottom:1px solid #a8a8a8;flex:none;white-space:nowrap}
+#top .ham{display:none;width:34px;height:26px;border:1px solid #999;background:#fafafa;font-size:16px;line-height:1}
+#top .sess{font-weight:bold;overflow:hidden;text-overflow:ellipsis}
+#top .sp{flex:1}
+#top .mon{color:#333;font-size:11px}
+#top .sm{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid #999;background:#fafafa;height:22px;min-width:0;overflow:hidden;flex:0 1 auto}
+#top .sm #sessLbl{overflow:hidden;text-overflow:ellipsis}
+#bDisc{flex:none}
+#main{flex:1;display:flex;min-height:0;position:relative}
+#side{display:flex;flex:none;background:#f4f4f4;border-right:1px solid #a8a8a8;z-index:60}
+#vstrip{width:24px;background:linear-gradient(90deg,#c9ced6,#dfe3e8);color:#6f7885;font-weight:bold;font-size:16px;letter-spacing:2px;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:flex-start;padding-top:10px;user-select:none}
+#menu{width:178px;overflow-y:auto;padding:2px 0;user-select:none}
+.mi{display:flex;align-items:center;gap:6px;height:22px;padding:0 6px;cursor:pointer;white-space:nowrap;position:relative}
+.mi:hover,.mi.hot{background:#cfe1f8;outline:1px solid #8fb3e3;outline-offset:-1px}
+.mi .ar{margin-left:auto;color:#555;font-size:10px}
+.ic{width:16px;height:16px;flex:none;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.sub{display:none}
+.fly{position:fixed;background:#f7f7f7;border:1px solid #8d8d8d;box-shadow:2px 2px 6px rgba(0,0,0,.3);z-index:400;min-width:150px;padding:2px 0}
+#desk{flex:1;position:relative;overflow:hidden;background:#dfe2e6}
+#desk .wm{position:absolute;right:14px;bottom:10px;color:#b9bec6;font-size:28px;font-weight:bold;user-select:none;pointer-events:none}
+#bar{flex:none;display:flex;gap:2px;padding:2px;background:#e9e9e9;border-top:1px solid #a8a8a8;overflow-x:auto;min-height:28px;padding-bottom:max(2px,env(safe-area-inset-bottom))}
+#bar .tk{border:1px solid #9a9a9a;background:linear-gradient(#fbfbfb,#e3e3e3);padding:2px 8px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;cursor:pointer;height:24px}
+#bar .tk.on{background:linear-gradient(#cfe0f7,#a9c6ee);border-color:#5d86c0}
+#bar .tk.min{color:#666;font-style:italic}
+#shade{display:none}
+
+/* ---------- Windows ---------- */
+.win{position:absolute;display:flex;flex-direction:column;background:#f0f0f0;border:1px solid #7f8894;box-shadow:2px 3px 10px rgba(0,0,0,.3);min-width:280px;min-height:160px;resize:both;overflow:hidden}
+.win .ttl{cursor:move;touch-action:none}
+.win.active .ttl{background:linear-gradient(#cfe0f8,#93b4e4)}
+.win:not(.active) .ttl{background:linear-gradient(#eef0f3,#d3d7dd);color:#444}
+.ttl .tt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttl .wb{width:20px;height:18px;border:1px solid #7d8794;background:linear-gradient(#fdfdfd,#e0e0e0);display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;cursor:pointer;padding:0;font-weight:bold}
+.ttl .wb.x:hover{background:#e04848;color:#fff}
+.wbody{flex:1;display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;padding:4px 4px 0;border-bottom:1px solid #9a9a9a;overflow-x:auto;flex:none;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:3px 10px;border:1px solid #9a9a9a;border-bottom:none;background:linear-gradient(#f4f4f4,#dcdcdc);margin-right:-1px;white-space:nowrap;cursor:pointer;border-radius:2px 2px 0 0}
+.tab.on{background:#f0f0f0;position:relative;top:1px;padding-bottom:4px}
+.pane{flex:1;display:flex;flex-direction:column;min-height:0}
+.tb{display:flex;align-items:center;gap:1px;padding:3px 4px;flex:none;overflow-x:auto;scrollbar-width:none}
+.tb::-webkit-scrollbar{display:none}
+.tbb{min-width:26px;height:24px;border:1px solid transparent;background:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0 4px;border-radius:2px;flex:none;white-space:nowrap}
+.tbb:hover{border-color:#94acc9;background:#e3ecf8}
+.tbb:active{background:#c9daf1}
+.tbb:disabled{opacity:.35}
+.tbb.txt{border-color:#a9a9a9;background:linear-gradient(#fdfdfd,#e4e4e4);padding:0 8px}
+.tbb .g{font-size:17px;font-weight:bold;line-height:1}
+.g.add{color:#1655c4}.g.rem{color:#d02020}.g.en{color:#13930f}.g.dis{color:#d02020}.g.ref{color:#2a7a2a;font-size:15px}
+.cmt{width:15px;height:13px;background:#fde97a;border:1px solid #b79a12;display:inline-block;position:relative}
+.cmt:before,.cmt:after{content:"";position:absolute;left:2px;right:2px;height:1px;background:#8e7810;top:3px}
+.cmt:after{top:7px}
+.find{margin-left:auto;flex:none;width:130px}
+.find input{height:22px}
+.tsep{width:1px;height:18px;background:#b5b5b5;margin:0 3px;flex:none}
+.grid{flex:1;overflow:auto;background:#fff;border-top:1px solid #9a9a9a;border-bottom:1px solid #b9b9b9;min-height:0;-webkit-overflow-scrolling:touch}
+table.g{border-collapse:separate;border-spacing:0;min-width:100%;white-space:nowrap}
+table.g th{position:sticky;top:0;z-index:2;background:linear-gradient(#fdfdfd,#e6e6e6);border-right:1px solid #cdcdcd;border-bottom:1px solid #a9a9a9;font-weight:normal;text-align:left;padding:2px 6px;height:21px;cursor:pointer;user-select:none}
+table.g th.s:after{content:" ▲";font-size:8px;color:#555}
+table.g th.s.d:after{content:" ▼"}
+table.g td{padding:1px 6px;height:19px;border-right:1px solid #f0f0f0;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+table.g td.fl{color:#555;font-family:Consolas,monospace;font-size:11px;width:1%}
+table.g td.n{text-align:right}
+table.g tr.dis td{color:#8c8c8c}
+table.g tr.dyn td{color:#2453a6}
+table.g tr.dis.dyn td{color:#8c8c8c}
+table.g tr.inv td{color:#c42020}
+table.g tr.cm td{color:#717171;padding-top:3px}
+table.g tr.sel td{background:#3d8ee8;color:#fff}
+table.g tr:not(.sel):hover td{background:#eef5fd}
+.stat{flex:none;display:flex;gap:10px;align-items:center;padding:2px 6px;min-height:20px;font-size:11px;color:#333;white-space:nowrap;overflow:hidden}
+.stat .err{color:#c01818;overflow:hidden;text-overflow:ellipsis}
+.stat .r{margin-left:auto;color:#777}
+/* forms */
+.fwrap{flex:1;display:flex;min-height:0}
+.fbody{flex:1;overflow:auto;padding:10px 10px 6px}
+.fgrid{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:5px 8px;align-items:center}
+.fgrid>.lb{text-align:right;white-space:nowrap}
+.fgrid>.full{grid-column:1/-1}
+.fbtn{flex:none;display:flex;flex-direction:column;gap:5px;padding:10px 8px 6px 2px}
+.fbtn .btn{min-width:84px}
+.gauge{height:14px;border:1px solid #8a96a6;background:#fff;position:relative}
+.gauge i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#6fd06a,#2f9d2b)}
+.gauge span{position:absolute;inset:0;text-align:center;font-size:10px;line-height:12px}
+/* terminal */
+.term{flex:1;background:#000;color:#d7d7d7;font:12px/1.35 Consolas,"DejaVu Sans Mono","Courier New",monospace;overflow:auto;padding:6px;white-space:pre-wrap;word-break:break-all}
+.term .tbl{white-space:pre;display:block;overflow-x:auto}
+.term .pr{color:#4fd14f}.term .er{color:#ff6b6b}.term .hi{color:#5ab0ff}
+.tin{display:flex;background:#000;border-top:1px solid #333;padding:4px;gap:6px;align-items:center}
+.tin span{color:#4fd14f;font:12px Consolas,monospace;white-space:nowrap}
+.tin input{flex:1;background:#000;color:#fff;border:none;outline:none;font:13px Consolas,monospace;min-width:0}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(40,48,60,.35);display:flex;align-items:center;justify-content:center;z-index:9000;padding:12px}
+#modal .ldlg{max-width:420px}
+.mbody{padding:14px;display:flex;gap:12px;align-items:flex-start;line-height:1.45;word-break:break-word}
+.mico{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:17px}
+.mfoot{display:flex;justify-content:flex-end;gap:6px;padding:0 12px 12px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);background:#333;color:#fff;padding:7px 14px;border-radius:3px;z-index:9500;font-size:12px;max-width:90%;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+
+/* ---------- Mobile ---------- */
+@media (max-width:767px){
+  html,body{font-size:13px}
+  .f{height:32px;font-size:14px}
+  select.f{height:32px}
+  .btn{min-height:34px;padding:4px 14px}
+  #top{height:40px}
+  #top .ham{display:block;height:32px}
+  #top .mon{display:none}
+  #top .sp{display:none}
+  #top .sm{flex:1 1 auto;height:30px}
+  #bDisc{min-height:30px;padding:2px 8px}
+  #side{position:absolute;left:0;top:0;bottom:0;transform:translateX(-102%);transition:transform .2s;box-shadow:3px 0 12px rgba(0,0,0,.35)}
+  body.drawer #side{transform:none}
+  body.drawer #shade{display:block;position:absolute;inset:0;background:rgba(0,0,0,.25);z-index:50}
+  #menu{width:230px}
+  .mi{height:38px;font-size:14px;padding:0 10px}
+  .sub{background:#ebedf0;border-top:1px solid #d3d3d3;border-bottom:1px solid #d3d3d3}
+  .sub.open{display:block}
+  .sub .mi{padding-left:30px;height:36px}
+  .win{left:0!important;top:0!important;width:100%!important;height:100%!important;resize:none;border:none;box-shadow:none;min-width:0}
+  .win:not(.active),.win.min{display:none!important}
+  .win .ttl{height:32px;cursor:default}
+  .ttl .wb{width:30px;height:26px;font-size:13px}
+  .ttl .wb.mx{display:none}
+  .tab{padding:7px 12px;font-size:13px}
+  .tbb{min-width:38px;height:34px}
+  .tbb .g{font-size:21px}
+  .cmt{width:19px;height:16px}
+  .find{width:120px}
+  .find input{height:32px}
+  table.g th{height:30px;font-size:12px}
+  table.g td{height:34px;font-size:13px}
+  .fwrap{flex-direction:column}
+  .fgrid{grid-template-columns:1fr;gap:2px}
+  .fgrid>.lb{text-align:left;color:#444;font-size:12px;margin-top:6px}
+  .fbtn{flex-direction:row;flex-wrap:wrap;padding:6px 8px;border-top:1px solid #c4c4c4;background:#e8e8e8}
+  .fbtn .btn{flex:1;min-width:30%}
+  #bar .tk{height:32px;padding:4px 10px}
+  .lform{grid-template-columns:1fr;gap:3px;padding:10px}
+  .lform>label{text-align:left;margin-top:4px}
+  .lform>*{grid-column:auto!important}
+  .lbtns{grid-row:auto;grid-column:auto;flex-direction:row;margin-top:8px}
+  .lbtns .btn{flex:1;min-width:0}
+  .lopts{grid-column:auto}
+  .lgrid{height:190px}
+  .term{font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login">
+  <div class="ldlg">
+    <div class="ttl"><span class="lg">MB</span><span>MobiBox v1.0 (Login)</span></div>
+    <div class="lform">
+      <label for="lHost">Connect To:</label>
+      <input id="lHost" class="f" placeholder="192.168.88.1" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="lProto">Protokol:</label>
+      <div class="row2">
+        <select id="lProto" class="f">
+          <option value="api">API (port 8728) – v6 &amp; v7</option>
+          <option value="http">REST HTTP (port 80) – v7</option>
+          <option value="https">REST HTTPS (port 443) – v7</option>
+        </select>
+        <input id="lPort" class="f" style="width:76px;flex:none" inputmode="numeric" placeholder="Port">
+      </div>
+      <label for="lUser">Login:</label>
+      <input id="lUser" class="f" value="admin" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="lPass">Password:</label>
+      <input id="lPass" class="f" type="password" autocomplete="off">
+      <span></span>
+      <div class="lopts">
+        <label class="ck"><input type="checkbox" id="lKeep"> Keep Password</label>
+        <label class="ck"><input type="checkbox" id="lShow"> Tampilkan</label>
+      </div>
+      <div class="lbtns">
+        <button class="btn" id="bAdd">Add/Set</button>
+        <button class="btn" id="bDemo">Mode Demo</button>
+        <button class="btn def" id="bConnect">Connect</button>
+      </div>
+    </div>
+    <div class="lnote" id="lNote" hidden></div>
+    <div class="ltabs tabs" id="lTabs">
+      <div class="tab on" data-t="managed">Managed</div>
+      <div class="tab" data-t="neighbors">Neighbors</div>
+    </div>
+    <div class="tb" style="padding:3px 12px">
+      <button class="tbb" id="lRem" title="Hapus"><span class="g rem">&minus;</span></button>
+      <button class="tbb" id="lRefresh" title="Refresh neighbors" hidden><span class="g ref">&#x21bb;</span></button>
+      <div class="find"><input class="f" id="lFind" placeholder="Find"></div>
+    </div>
+    <div class="grid lgrid" id="lGrid"></div>
+    <div class="lfoot"><span id="lStat">0 items</span><span>Aplikasi tidak resmi · bukan produk MikroTik</span></div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+  <div id="top">
+    <button class="ham" id="ham" aria-label="Menu">&#9776;</button>
+    <span class="sm" id="safe" title="Session">&#9679; <span id="sessLbl">-</span></span>
+    <span class="sp"></span>
+    <span class="mon" id="mon"></span>
+    <button class="btn" id="bDisc" style="min-width:0">Disconnect</button>
+  </div>
+  <div id="main">
+    <div id="side"><div id="vstrip">MobiBox</div><div id="menu"></div></div>
+    <div id="shade"></div>
+    <div id="desk"><div class="wm">MobiBox</div></div>
+  </div>
+  <div id="bar"></div>
+</div>
+
+<div id="modal" hidden></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Util
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v;
+    else if (k in e && typeof v !== 'string') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return e;
+}
+const isMobile = () => window.matchMedia('(max-width:767px)').matches;
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const NATIVE = typeof window.AndroidRos !== 'undefined';
+const tru = v => v === true || v === 'true' || v === 'yes';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function fBytes(v) { if (v == null || v === '') return ''; const n = +v; if (!isFinite(n)) return String(v); const u = ['B', 'KiB', 'MiB', 'GiB', 'TiB']; let i = 0, x = n; while (x >= 1024 && i < u.length - 1) { x /= 1024; i++; } return (i ? x.toFixed(1) : x) + ' ' + u[i]; }
+function fBps(v) { let n = +v || 0; const u = ['bps', 'kbps', 'Mbps', 'Gbps']; let i = 0; while (n >= 1000 && i < 3) { n /= 1000; i++; } return (i ? n.toFixed(1) : Math.round(n)) + ' ' + u[i]; }
+function fLim(v) { if (v == null || v === '') return ''; const n = +v; if (!isFinite(n)) return String(v); if (n === 0) return 'unlimited'; if (n % 1e9 === 0) return n / 1e9 + 'G'; if (n % 1e6 === 0) return n / 1e6 + 'M'; if (n % 1e3 === 0) return n / 1e3 + 'k'; return String(n); }
+const half = (i, fn) => v => { if (v == null || v === '') return ''; const p = String(v).split('/'); return fn(p[i] ?? ''); };
+const pct = v => (v == null || v === '') ? '' : v + '%';
+const mhz = v => (v == null || v === '') ? '' : v + ' MHz';
+
+function toast(msg, ms = 2200) { const t = h('div', { class: 'toast' }, msg); document.body.append(t); setTimeout(() => t.remove(), ms); }
+
+/* ---------- Modal dialogs ---------- */
+let modalOpen = null;
+function dialog({ title = 'MobiBox', text = '', kind = 'i', input = null, buttons = ['OK'] }) {
+  return new Promise(res => {
+    const m = $('#modal'); m.innerHTML = '';
+    const colors = { i: '#2f6fd0', w: '#d99a00', e: '#cc2a2a', q: '#2f6fd0' };
+    const sym = { i: 'i', w: '!', e: '×', q: '?' };
+    let inp = null;
+    if (input) inp = input.area ? h('textarea', { class: 'f', rows: 4 }) : h('input', { class: 'f' }), inp.value = input.value || '';
+    const close = v => { m.hidden = true; m.innerHTML = ''; modalOpen = null; res(v); };
+    const body = h('div', { class: 'mbody' }, h('div', { class: 'mico', style: 'background:' + colors[kind] }, sym[kind]),
+      h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'white-space:pre-wrap' }, text), inp ? h('div', { style: 'margin-top:8px' }, inp) : null));
+    const foot = h('div', { class: 'mfoot' }, buttons.map((b, i) => h('button', { class: 'btn' + (i === buttons.length - 1 ? ' def' : ''), onclick: () => close(inp ? (b === 'Cancel' ? null : inp.value) : b) }, b)));
+    m.append(h('div', { class: 'ldlg' }, h('div', { class: 'ttl' }, h('span', { class: 'lg' }, 'MB'), title), body, foot));
+    m.hidden = false; modalOpen = () => close(inp ? null : 'Cancel');
+    if (inp) setTimeout(() => inp.focus(), 50);
+  });
+}
+const alertBox = (text, kind = 'e', title = 'Error') => dialog({ title, text, kind });
+const confirmBox = (text, title = 'Konfirmasi') => dialog({ title, text, kind: 'q', buttons: ['Cancel', 'Yes'] }).then(v => v === 'Yes');
+
+/* =========================================================
+   Native bridge (Android)
+   ========================================================= */
+const pending = {}; let reqSeq = 0;
+window.__rosCb = (id, json) => {
+  const p = pending[id]; if (!p) return; delete pending[id];
+  let r; try { r = JSON.parse(json); } catch (e) { p.rej(new Error('Respon tidak valid')); return; }
+  if (r.ok) p.res(r); else p.rej(new Error(r.error || 'Gagal'));
+};
+function nativeCall(fn, ...args) {
+  return new Promise((res, rej) => {
+    const id = 'r' + (++reqSeq);
+    const t = setTimeout(() => { if (pending[id]) { delete pending[id]; rej(new Error('Timeout: router tidak merespon')); } }, 35000);
+    pending[id] = { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } };
+    try { window.AndroidRos[fn](id, ...args); } catch (e) { delete pending[id]; clearTimeout(t); rej(e); }
+  });
+}
+
+/* =========================================================
+   RouterOS client (REST v7 / API 8728)
+   ========================================================= */
+class Ros {
+  constructor(c) { this.c = c; }
+  get label() { return this.c.user + '@' + this.c.host; }
+  async rest(method, url, body) {
+    const c = this.c;
+    const full = (c.proto === 'https' ? 'https' : 'http') + '://' + c.host + ':' + c.port + '/rest' + url;
+    const b = body ? JSON.stringify(body) : '';
+    let status, text;
+    if (NATIVE) {
+      const r = await nativeCall('rest', full, method, c.user, c.pass, b);
+      status = r.status; text = r.body;
+    } else {
+      let resp;
+      try {
+        resp = await fetch(full, { method, headers: { 'Authorization': 'Basic ' + btoa(unescape(encodeURIComponent(c.user + ':' + c.pass))), 'Content-Type': 'application/json' }, body: b || undefined });
+      } catch (e) {
+        throw new Error('Tidak bisa terhubung ke ' + c.host + '.\n\nDi browser biasa, koneksi langsung ke router diblokir (CORS / mixed content). Pakai aplikasi APK Android untuk koneksi sungguhan, atau coba Mode Demo.');
+      }
+      status = resp.status; text = await resp.text();
+    }
+    let data = null; try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    if (!status || status >= 400) {
+      if (status === 401) throw new Error('Login gagal: username atau password salah.');
+      const m = data && typeof data === 'object' ? (data.detail || data.message || data.error) : (text || '');
+      throw new Error((m || 'HTTP ' + status) + (status === 404 ? ' (menu tidak ada di router ini)' : ''));
+    }
+    return data;
+  }
+  async call(path, cmd, args = {}) {
+    if (this.c.proto === 'api') {
+      if (!NATIVE) throw new Error('Protokol API (8728) hanya bisa dipakai di aplikasi APK Android.\nDi browser, pilih Mode Demo.');
+      const words = [(path || '') + '/' + cmd];
+      for (const [k, v] of Object.entries(args)) words.push('=' + k + '=' + (v ?? ''));
+      const c = this.c;
+      const r = await nativeCall('api', c.host, +c.port, c.user, c.pass, JSON.stringify(words));
+      return { re: r.re || [], done: r.done || {} };
+    }
+    let d;
+    if (cmd === 'print') d = await this.rest('GET', path);
+    else d = await this.rest('POST', (path || '') + '/' + cmd, args);
+    if (Array.isArray(d)) return { re: d, done: {} };
+    if (d && typeof d === 'object') return cmd === 'print' ? { re: [d], done: {} } : { re: [], done: d };
+    return { re: [], done: {} };
+  }
+  async print(path) { return (await this.call(path, 'print')).re; }
+  close() { if (NATIVE && this.c.proto === 'api') try { window.AndroidRos.closeAll(); } catch (e) {} }
+}
+
+/* =========================================================
+   Demo router (data simulasi)
+   ========================================================= */
+class Demo {
+  constructor() {
+    this.c = { host: '192.168.88.1', user: 'admin', proto: 'demo' };
+    this.seq = 0x100; this.t0 = Date.now() - 1000 * 60 * 60 * 24 * 12.3;
+    this.db = buildDemoData(this);
+    this.timer = setInterval(() => this.tick(1), 1000);
+  }
+  get label() { return 'admin@192.168.88.1 (DEMO)'; }
+  nid() { return '*' + (++this.seq).toString(16).toUpperCase(); }
+  tick(dt) {
+    for (const r of this.db['/interface']) {
+      if (!tru(r.running) || tru(r.disabled)) continue;
+      const jit = () => 0.55 + Math.random() * 0.9;
+      const tx = (r._tx || 0) * jit(), rx = (r._rx || 0) * jit();
+      r['tx-byte'] = String(Math.round(+r['tx-byte'] + tx / 8 * dt)); r['rx-byte'] = String(Math.round(+r['rx-byte'] + rx / 8 * dt));
+      r['tx-packet'] = String(Math.round(+r['tx-packet'] + tx / 8 / 900 * dt)); r['rx-packet'] = String(Math.round(+r['rx-packet'] + rx / 8 / 900 * dt));
+    }
+    for (const q of this.db['/queue/simple']) {
+      if (tru(q.disabled)) { q.rate = '0/0'; continue; }
+      const [u, d] = q['max-limit'].split('/').map(Number);
+      q.rate = Math.round(u * Math.random() * 0.4) + '/' + Math.round(d * Math.random() * 0.85);
+      const [bu, bd] = q.bytes.split('/').map(Number); const [ru, rd] = q.rate.split('/').map(Number);
+      q.bytes = Math.round(bu + ru / 8) + '/' + Math.round(bd + rd / 8);
+    }
+    for (const t of ['/queue/tree']) for (const q of this.db[t]) q.rate = String(Math.round(+q['max-limit'] * (0.3 + Math.random() * 0.6)));
+    for (const f of this.db['/ip/firewall/filter'].concat(this.db['/ip/firewall/nat'])) {
+      if (tru(f.disabled)) continue; const p = Math.round(Math.random() * 40 * (f._w || 1));
+      f.packets = String(+f.packets + p); f.bytes = String(+f.bytes + p * 700);
+    }
+  }
+  upt(sec) { sec = Math.floor(sec); const w = Math.floor(sec / 604800), d = Math.floor(sec % 604800 / 86400), hh = Math.floor(sec % 86400 / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60; return (w ? w + 'w' : '') + (d ? d + 'd' : '') + (hh ? hh + 'h' : '') + (mm ? mm + 'm' : '') + ss + 's'; }
+  single(path) {
+    const now = new Date(); const up = (Date.now() - this.t0) / 1000; const p2 = n => String(n).padStart(2, '0');
+    switch (path) {
+      case '/system/resource': return { uptime: this.upt(up), version: '7.16.1 (stable)', 'build-time': '2024-10-10 14:03:32', 'factory-software': '6.48.6', 'free-memory': String(Math.round(752e6 + Math.random() * 6e6)), 'total-memory': '1073741824', cpu: 'ARMv7', 'cpu-count': '4', 'cpu-frequency': '1400', 'cpu-load': String(Math.round(4 + Math.random() * 18)), 'free-hdd-space': '402702336', 'total-hdd-space': '536870912', 'architecture-name': 'arm', 'board-name': 'RB4011iGS+', platform: 'MikroTik' };
+      case '/system/clock': return Object.assign(this.db['@clock'], { time: p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()), date: now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) });
+      default: return this.db['@' + path];
+    }
+  }
+  call(path, cmd, args = {}) {
+    return new Promise((res, rej) => setTimeout(() => { try { res(this._do(path, cmd, args)); } catch (e) { rej(e); } }, cmd === 'ping' ? 900 : 80 + Math.random() * 120));
+  }
+  async print(path) { return (await this.call(path, 'print')).re; }
+  close() { clearInterval(this.timer); }
+  _do(path, cmd, args) {
+    if (cmd === 'ping') {
+      const n = Math.min(+args.count || 4, 20), re = []; const bad = /^10\.99\./.test(args.address || '');
+      let rec = 0, sum = 0, mn = 1e9, mx = 0;
+      for (let i = 0; i < n; i++) {
+        const t = +(8 + Math.random() * 14).toFixed(1);
+        if (bad) re.push({ seq: String(i), host: args.address, status: 'timeout', sent: String(i + 1), received: '0', 'packet-loss': '100' });
+        else { rec++; sum += t; mn = Math.min(mn, t); mx = Math.max(mx, t); re.push({ seq: String(i), host: args.address, size: args.size || '56', ttl: '57', time: t + 'ms', sent: String(i + 1), received: String(rec), 'packet-loss': String(Math.round((1 - rec / (i + 1)) * 100)), 'min-rtt': mn + 'ms', 'avg-rtt': (sum / rec).toFixed(1) + 'ms', 'max-rtt': mx + 'ms' }); }
+      }
+      return { re, done: {} };
+    }
+    if (cmd === 'execute') return { re: [], done: { ret: demoExec(this, args.script || '') } };
+    if (cmd === 'reboot' || cmd === 'shutdown') throw new Error('Perintah ' + cmd + ' dinonaktifkan di Mode Demo.');
+    if (cmd === 'run') return { re: [], done: {} };
+    const s = this.single(path);
+    if (s) {
+      if (cmd === 'print') return { re: [{ ...s }], done: {} };
+      if (cmd === 'set') { if (path === '/system/resource') throw new Error('read-only'); Object.assign(this.db['@' + path] || s, norm(args)); return { re: [], done: {} }; }
+    }
+    const list = this.db[path];
+    if (!list) { if (cmd === 'print') return { re: [], done: {} }; throw new Error('no such command prefix'); }
+    if (cmd === 'print') return { re: list.map(o => { const c = { ...o }; for (const k in c) if (k[0] === '_') delete c[k]; return c; }), done: {} };
+    const idx = list.findIndex(o => o['.id'] === args['.id']);
+    if (cmd === 'add') {
+      if (args.name && list.some(o => o.name === args.name)) throw new Error('failure: entry already exists');
+      const o = { '.id': this.nid(), disabled: 'false', ...norm(args) }; list.push(o); return { re: [], done: { ret: o['.id'] } };
+    }
+    if (idx < 0) throw new Error('no such item');
+    const o = list[idx];
+    if ((cmd === 'set' || cmd === 'remove') && tru(o.dynamic) && cmd !== 'remove') throw new Error('failure: can not change dynamic');
+    if (cmd === 'set') { const a = norm(args); delete a['.id']; Object.assign(o, a); return { re: [], done: {} }; }
+    if (cmd === 'remove') { list.splice(idx, 1); return { re: [], done: {} }; }
+    if (cmd === 'make-static') { o.dynamic = 'false'; return { re: [], done: {} }; }
+    return { re: [], done: {} };
+  }
+}
+function norm(a) { const o = {}; for (const [k, v] of Object.entries(a)) o[k] = v === 'yes' ? 'true' : v === 'no' ? 'false' : v; return o; }
+
+function buildDemoData(D) {
+  let id = 0; const I = () => '*' + (++id).toString(16).toUpperCase();
+  const mac = n => 'D4:CA:6D:3A:' + (0x10 + n).toString(16).toUpperCase() + ':' + (0x20 + n * 7 % 200).toString(16).toUpperCase().padStart(2, '0');
+  const rmac = () => Array.from({ length: 6 }, (_, i) => (i === 0 ? 0x5C : Math.floor(Math.random() * 256)).toString(16).toUpperCase().padStart(2, '0')).join(':');
+  const iface = (name, type, run, tx, rx, extra = {}) => ({ '.id': I(), name, type, mtu: '1500', 'actual-mtu': '1500', l2mtu: type === 'ether' ? '1598' : '', 'mac-address': mac(id), running: String(run), disabled: 'false', dynamic: 'false', slave: 'false', 'tx-byte': String(Math.round(Math.random() * 9e11)), 'rx-byte': String(Math.round(Math.random() * 9e11)), 'tx-packet': String(Math.round(Math.random() * 9e8)), 'rx-packet': String(Math.round(Math.random() * 9e8)), 'link-downs': String(Math.floor(Math.random() * 4)), 'last-link-up-time': '2026-11-16 08:12:41', _tx: tx, _rx: rx, ...extra });
+  const users = [['budi', 'paket-20M'], ['sari', 'paket-10M'], ['agus', 'paket-30M'], ['dewi', 'paket-10M'], ['rudi', 'paket-20M'], ['wati', 'paket-10M'], ['joko', 'paket-20M'], ['rina', 'paket-30M'], ['andi', 'paket-10M'], ['tono', 'paket-10M'], ['lina', 'paket-20M'], ['hadi', 'paket-10M']];
+  const lim = { 'paket-10M': '5M/10M', 'paket-20M': '10M/20M', 'paket-30M': '15M/30M' };
+  const limN = s => s.split('/').map(x => +x.replace('M', '') * 1e6).join('/');
+  const isolir = ['tono', 'hadi'];
+  const active = users.filter((u, i) => !isolir.includes(u[0]) && i % 5 !== 3);
+  const ifs = [
+    iface('ether1-WAN', 'ether', true, 38e6, 165e6, { comment: 'Uplink ISP' }),
+    iface('ether2-OLT', 'ether', true, 150e6, 34e6, { comment: 'Ke OLT EPON' }),
+    iface('ether3', 'ether', true, 2e6, 0.4e6, { slave: 'true' }),
+    iface('ether4', 'ether', false, 0, 0, { slave: 'true' }),
+    iface('ether5-MGMT', 'ether', true, 0.05e6, 0.02e6),
+    iface('sfp-sfpplus1', 'ether', false, 0, 0, { disabled: 'true', running: 'false' }),
+    iface('bridge-LAN', 'bridge', true, 2.2e6, 0.5e6),
+    iface('vlan100-PPPoE', 'vlan', true, 120e6, 28e6),
+    iface('vlan200-Hotspot', 'vlan', true, 25e6, 5e6),
+    iface('wlan1', 'wlan', true, 6e6, 1.2e6),
+  ];
+  active.forEach(([u]) => ifs.push(iface('<pppoe-' + u + '>', 'pppoe-in', true, 2e6 + Math.random() * 8e6, 0.3e6 + Math.random() * 2e6, { dynamic: 'true', 'actual-mtu': '1480', mtu: '1480', 'mac-address': '' })));
+  const now = new Date(); const p2 = n => String(n).padStart(2, '0');
+  const tm = m => { const d = new Date(now - m * 60000); return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()); };
+  const log = [];
+  const addLog = (m, topics, message) => log.push({ '.id': I(), time: tm(m), topics, message });
+  addLog(300, 'system,info', 'router rebooted');
+  addLog(290, 'interface,info', 'ether1-WAN link up (speed 1G, full duplex)');
+  users.forEach((u, i) => { addLog(280 - i * 17, 'pppoe,ppp,info', '<pppoe-' + u[0] + '>: waiting for packets...'); if (active.includes(u)) { addLog(279 - i * 17, 'pppoe,ppp,info', '<pppoe-' + u[0] + '>: authenticated'); addLog(279 - i * 17, 'pppoe,ppp,info,account', u[0] + ' logged in, 10.10.10.' + (10 + i)); } else addLog(279 - i * 17, 'pppoe,ppp,error', '<pppoe-' + u[0] + '>: user ' + u[0] + ' authentication failed'); });
+  addLog(25, 'dhcp,info', 'dhcp-LAN assigned 192.168.88.23 for 5C:3A:45:91:0B:E2 HP-Teknisi');
+  addLog(12, 'system,info,account', 'user admin logged in from 192.168.88.23 via api');
+  addLog(3, 'firewall,info', 'input: in:ether1-WAN out:(unknown 0), proto TCP (SYN), 45.83.64.12:51234->192.168.1.2:22, len 60');
+  log.sort((a, b) => a.time.localeCompare(b.time));
+
+  const db = {
+    '/interface': ifs,
+    '/interface/ethernet': ifs.filter(i => i.type === 'ether').map(i => ({ '.id': i['.id'], name: i.name, mtu: '1500', 'mac-address': i['mac-address'], arp: 'enabled', 'auto-negotiation': 'true', speed: '1Gbps', running: i.running, disabled: i.disabled, slave: i.slave })),
+    '/interface/vlan': [{ '.id': I(), name: 'vlan100-PPPoE', mtu: '1500', 'vlan-id': '100', interface: 'ether2-OLT', running: 'true', disabled: 'false' }, { '.id': I(), name: 'vlan200-Hotspot', mtu: '1500', 'vlan-id': '200', interface: 'ether2-OLT', running: 'true', disabled: 'false' }],
+    '/interface/list': [{ '.id': I(), name: 'WAN' }, { '.id': I(), name: 'LAN' }],
+    '/interface/list/member': [{ '.id': I(), list: 'WAN', interface: 'ether1-WAN', disabled: 'false' }, { '.id': I(), list: 'LAN', interface: 'bridge-LAN', disabled: 'false' }, { '.id': I(), list: 'LAN', interface: 'vlan100-PPPoE', disabled: 'false' }],
+    '/interface/bridge': [{ '.id': I(), name: 'bridge-LAN', mtu: 'auto', 'actual-mtu': '1500', 'mac-address': mac(30), 'protocol-mode': 'rstp', running: 'true', disabled: 'false' }],
+    '/interface/bridge/port': [{ '.id': I(), interface: 'ether3', bridge: 'bridge-LAN', horizon: 'none', pvid: '1', disabled: 'false' }, { '.id': I(), interface: 'ether4', bridge: 'bridge-LAN', horizon: 'none', pvid: '1', disabled: 'false', inactive: 'true' }],
+    '/interface/bridge/host': [{ '.id': I(), 'mac-address': '5C:3A:45:91:0B:E2', 'on-interface': 'ether3', bridge: 'bridge-LAN', dynamic: 'true' }, { '.id': I(), 'mac-address': mac(3), 'on-interface': 'bridge-LAN', bridge: 'bridge-LAN', local: 'true', dynamic: 'false' }],
+    '/interface/wireless': [{ '.id': I(), name: 'wlan1', mode: 'ap-bridge', band: '2ghz-b/g/n', ssid: 'WiFi-Kampung', frequency: '2437', 'channel-width': '20/40mhz-XX', running: 'true', disabled: 'false' }],
+    '/interface/wireless/registration-table': [1, 2, 3].map(n => ({ '.id': I(), interface: 'wlan1', 'mac-address': rmac(), 'signal-strength': '-' + (48 + n * 7) + '@1Mbps', 'tx-rate': (65 + n * 15) + 'Mbps', 'rx-rate': (52 + n * 10) + 'Mbps', uptime: n + 'h' + (n * 13) + 'm' })),
+    '/interface/wifi': [],
+    '/interface/pppoe-server/server': [{ '.id': I(), 'service-name': 'pppoe-isp', interface: 'vlan100-PPPoE', 'max-mtu': '1480', 'max-mru': '1480', 'default-profile': 'paket-10M', 'one-session-per-host': 'true', authentication: 'pap,chap,mschap1,mschap2', disabled: 'false' }],
+    '/ppp/secret': users.map(([u, p], i) => ({ '.id': I(), name: u, password: u + '123', service: 'pppoe', 'caller-id': '', profile: isolir.includes(u) ? 'ISOLIR' : p, 'local-address': '', 'remote-address': '10.10.10.' + (10 + i), 'last-logged-out': '2026-11-2' + (i % 8) + ' 0' + (i % 9) + ':1' + i % 6 + ':22', disabled: 'false', comment: isolir.includes(u) ? 'Belum bayar Nov' : (i === 0 ? 'Jl. Melati 12' : '') })),
+    '/ppp/profile': [{ '.id': I(), name: 'default', 'local-address': '', 'remote-address': '', 'rate-limit': '', 'only-one': 'default', default: 'true' }, ...Object.entries(lim).map(([n, r]) => ({ '.id': I(), name: n, 'local-address': '10.10.10.1', 'remote-address': 'pool-pppoe', 'rate-limit': r, 'only-one': 'yes', 'dns-server': '8.8.8.8,1.1.1.1' })), { '.id': I(), name: 'ISOLIR', 'local-address': '10.10.10.1', 'remote-address': 'pool-isolir', 'rate-limit': '256k/256k', 'only-one': 'yes', 'address-list': 'isolir' }, { '.id': I(), name: 'default-encryption', 'local-address': '', 'remote-address': '', 'rate-limit': '', 'only-one': 'default', default: 'true' }],
+    '/ppp/active': active.map(([u], i) => ({ '.id': I(), name: u, service: 'pppoe', 'caller-id': rmac(), address: '10.10.10.' + (10 + users.findIndex(x => x[0] === u)), uptime: (1 + i) + 'd' + (i * 3 % 24) + 'h' + (i * 7 % 60) + 'm', encoding: '', 'session-id': '0x8' + (i + 10).toString(16).toUpperCase() + '00000', 'limit-bytes-in': '0', 'limit-bytes-out': '0' })),
+    '/ip/address': [{ '.id': I(), address: '192.168.1.2/24', network: '192.168.1.0', interface: 'ether1-WAN', disabled: 'false', dynamic: 'false', comment: 'IP WAN' }, { '.id': I(), address: '192.168.88.1/24', network: '192.168.88.0', interface: 'bridge-LAN', disabled: 'false', dynamic: 'false' }, { '.id': I(), address: '172.16.20.1/24', network: '172.16.20.0', interface: 'vlan200-Hotspot', disabled: 'false', dynamic: 'false' }, { '.id': I(), address: '192.168.100.2/24', network: '192.168.100.0', interface: 'ether2-OLT', disabled: 'false', dynamic: 'false', comment: 'Manajemen OLT' }, ...active.slice(0, 4).map(([u]) => ({ '.id': I(), address: '10.10.10.1/32', network: '10.10.10.' + (10 + users.findIndex(x => x[0] === u)), interface: '<pppoe-' + u + '>', disabled: 'false', dynamic: 'true' }))],
+    '/ip/route': [{ '.id': I(), 'dst-address': '0.0.0.0/0', gateway: '192.168.1.1', distance: '1', 'routing-table': 'main', 'pref-src': '', active: 'true', static: 'true', dynamic: 'false', disabled: 'false' }, ...[['192.168.1.0/24', 'ether1-WAN'], ['192.168.88.0/24', 'bridge-LAN'], ['172.16.20.0/24', 'vlan200-Hotspot'], ['192.168.100.0/24', 'ether2-OLT']].map(([d, g]) => ({ '.id': I(), 'dst-address': d, gateway: g, distance: '0', 'routing-table': 'main', active: 'true', dynamic: 'true', connect: 'true', disabled: 'false' }))],
+    '/ip/arp': [{ '.id': I(), address: '192.168.1.1', 'mac-address': '00:0C:42:AA:10:01', interface: 'ether1-WAN', dynamic: 'true', complete: 'true' }, { '.id': I(), address: '192.168.100.1', 'mac-address': 'E0:67:B3:1C:44:21', interface: 'ether2-OLT', dynamic: 'true', complete: 'true', comment: '' }, { '.id': I(), address: '192.168.88.23', 'mac-address': '5C:3A:45:91:0B:E2', interface: 'bridge-LAN', dynamic: 'true', complete: 'true' }],
+    '/ip/pool': [{ '.id': I(), name: 'pool-LAN', ranges: '192.168.88.10-192.168.88.254', 'next-pool': 'none' }, { '.id': I(), name: 'pool-pppoe', ranges: '10.10.10.2-10.10.10.254', 'next-pool': 'none' }, { '.id': I(), name: 'pool-isolir', ranges: '10.99.99.2-10.99.99.254', 'next-pool': 'none' }, { '.id': I(), name: 'pool-hotspot', ranges: '172.16.20.10-172.16.20.250', 'next-pool': 'none' }],
+    '/ip/dhcp-client': [{ '.id': I(), interface: 'ether5-MGMT', 'use-peer-dns': 'false', 'add-default-route': 'no', status: 'searching...', address: '', disabled: 'true' }],
+    '/ip/dhcp-server': [{ '.id': I(), name: 'dhcp-LAN', interface: 'bridge-LAN', 'address-pool': 'pool-LAN', 'lease-time': '1d', disabled: 'false' }, { '.id': I(), name: 'dhcp-hotspot', interface: 'vlan200-Hotspot', 'address-pool': 'pool-hotspot', 'lease-time': '1h', disabled: 'false' }],
+    '/ip/dhcp-server/network': [{ '.id': I(), address: '192.168.88.0/24', gateway: '192.168.88.1', 'dns-server': '192.168.88.1' }, { '.id': I(), address: '172.16.20.0/24', gateway: '172.16.20.1', 'dns-server': '172.16.20.1' }],
+    '/ip/dhcp-server/lease': ['HP-Teknisi', 'Laptop-Admin', 'Printer-Kantor', 'CCTV-Depan', 'Android-7f2a', 'iPhone-Rina', 'TV-Ruang'].map((n, i) => ({ '.id': I(), address: '192.168.88.' + (20 + i * 3), 'mac-address': rmac(), 'host-name': n, server: 'dhcp-LAN', status: 'bound', 'expires-after': (3 + i * 2) + 'h' + (i * 11 % 60) + 'm', dynamic: i === 2 || i === 3 ? 'false' : 'true', disabled: 'false', comment: i === 2 ? 'IP tetap printer' : '' })),
+    '/ip/dns/static': [{ '.id': I(), name: 'router.lan', address: '192.168.88.1', ttl: '1d', disabled: 'false' }, { '.id': I(), name: 'olt.lan', address: '192.168.100.1', ttl: '1d', disabled: 'false' }],
+    '/ip/firewall/filter': [
+      { chain: 'input', action: 'accept', 'connection-state': 'established,related', protocol: '', _w: 30, comment: 'Terima koneksi established' },
+      { chain: 'input', action: 'drop', 'connection-state': 'invalid', _w: 1 },
+      { chain: 'input', action: 'accept', protocol: 'icmp', _w: 2 },
+      { chain: 'input', action: 'drop', protocol: 'tcp', 'dst-port': '22,23,8291', 'in-interface': 'ether1-WAN', _w: 1, comment: 'Blok akses manajemen dari WAN' },
+      { chain: 'forward', action: 'drop', 'src-address-list': 'isolir', protocol: 'tcp', 'dst-port': '!80', _w: 1, comment: 'Isolir pelanggan belum bayar' },
+      { chain: 'forward', action: 'fasttrack-connection', 'connection-state': 'established,related', _w: 90 },
+      { chain: 'forward', action: 'accept', 'connection-state': 'established,related', _w: 10 },
+      { chain: 'forward', action: 'drop', protocol: 'udp', 'dst-port': '53', 'in-interface': 'ether1-WAN', _w: 1, disabled: 'true' },
+    ].map(r => ({ '.id': I(), disabled: 'false', bytes: String(Math.round(Math.random() * 5e9)), packets: String(Math.round(Math.random() * 5e6)), 'src-address': '', 'dst-address': '', 'in-interface': '', 'out-interface': '', ...r })),
+    '/ip/firewall/nat': [
+      { chain: 'srcnat', action: 'masquerade', 'out-interface': 'ether1-WAN', _w: 40, comment: 'NAT internet' },
+      { chain: 'dstnat', action: 'dst-nat', 'src-address-list': 'isolir', protocol: 'tcp', 'dst-port': '80', 'to-addresses': '192.168.88.1', 'to-ports': '8080', _w: 1, comment: 'Redirect halaman isolir' },
+      { chain: 'dstnat', action: 'dst-nat', protocol: 'tcp', 'dst-port': '8090', 'in-interface': 'ether1-WAN', 'to-addresses': '192.168.100.1', 'to-ports': '80', _w: 1, comment: 'Remote OLT' },
+    ].map(r => ({ '.id': I(), disabled: 'false', bytes: String(Math.round(Math.random() * 2e9)), packets: String(Math.round(Math.random() * 2e6)), 'src-address': '', 'dst-address': '', 'to-addresses': '', 'to-ports': '', 'in-interface': '', 'out-interface': '', ...r })),
+    '/ip/firewall/mangle': [{ '.id': I(), chain: 'prerouting', action: 'mark-connection', 'new-connection-mark': 'conn-hotspot', 'in-interface': 'vlan200-Hotspot', passthrough: 'true', disabled: 'false', bytes: '1288812', packets: '9921' }],
+    '/ip/firewall/address-list': [...isolir.map((u, i) => ({ '.id': I(), list: 'isolir', address: '10.99.99.' + (2 + i), 'creation-time': '2026-11-2' + i + ' 00:00:0' + i, dynamic: 'true', disabled: 'false', comment: u })), { '.id': I(), list: 'admin-allow', address: '192.168.88.0/24', 'creation-time': '2026-01-03 09:12:00', dynamic: 'false', disabled: 'false' }],
+    '/ip/hotspot': [{ '.id': I(), name: 'hotspot1', interface: 'vlan200-Hotspot', 'address-pool': 'pool-hotspot', profile: 'hsprof1', 'addresses-per-mac': '2', disabled: 'false' }],
+    '/ip/hotspot/user': [['admin-hs', '1d', 'unlimited'], ['v7KQ2M', '3h', '1jam'], ['p9XA4T', '1d', 'harian'], ['m3RR8C', '7d', 'mingguan'], ['k2LZ6Q', '30d', 'bulanan']].map(([n, l, p], i) => ({ '.id': I(), server: 'all', name: n, password: i ? n.slice(0, 3) : 'admin', profile: p === 'unlimited' ? 'default' : p, 'limit-uptime': i ? l : '', uptime: (i * 37 % 60) + 'm', 'bytes-in': String(Math.round(i * 1.3e8)), 'bytes-out': String(Math.round(i * 9.1e8)), disabled: 'false', comment: i ? 'voucher' : '' })),
+    '/ip/hotspot/user/profile': [{ '.id': I(), name: 'default', 'shared-users': '1', 'rate-limit': '' }, { '.id': I(), name: '1jam', 'shared-users': '1', 'rate-limit': '2M/3M' }, { '.id': I(), name: 'harian', 'shared-users': '1', 'rate-limit': '2M/5M' }, { '.id': I(), name: 'mingguan', 'shared-users': '2', 'rate-limit': '3M/5M' }, { '.id': I(), name: 'bulanan', 'shared-users': '2', 'rate-limit': '5M/10M' }],
+    '/ip/hotspot/active': [['v7KQ2M', 1], ['p9XA4T', 2], ['m3RR8C', 3]].map(([u, n]) => ({ '.id': I(), server: 'hotspot1', user: u, address: '172.16.20.' + (40 + n), 'mac-address': rmac(), uptime: (n * 21) + 'm' + n + 's', 'session-time-left': n === 1 ? '2h' + (60 - n * 21) + 'm' : '', 'bytes-in': String(Math.round(n * 2.2e7)), 'bytes-out': String(Math.round(n * 1.4e8)), 'login-by': 'http-chap' })),
+    '/ip/hotspot/host': [],
+    '/ip/neighbor': [{ '.id': I(), interface: 'ether3', address: '192.168.88.2', 'mac-address': 'C4:AD:34:11:20:9A', identity: 'AP-Lantai2', version: '6.49.10 (long-term)', board: 'RB952Ui-5ac2nD', platform: 'MikroTik', uptime: '18d4h' }, { '.id': I(), interface: 'ether2-OLT', address: '192.168.100.5', 'mac-address': '48:8F:5A:01:77:C3', identity: 'Dist-RT05', version: '7.15.3 (stable)', board: 'RB750Gr3', platform: 'MikroTik', uptime: '3d22h' }],
+    '/ip/service': [['telnet', 23, 1], ['ftp', 21, 1], ['www', 80, 0], ['ssh', 22, 0], ['www-ssl', 443, 1], ['api', 8728, 0], ['winbox', 8291, 0], ['api-ssl', 8729, 1]].map(([n, p, d]) => ({ '.id': I(), name: n, port: String(p), address: n === 'winbox' ? '192.168.88.0/24' : '', certificate: n.endsWith('ssl') ? 'none' : '', disabled: String(!!d) })),
+    '/queue/simple': [...active.map(([u, p]) => ({ '.id': I(), name: '<pppoe-' + u + '>', target: '<pppoe-' + u + '>', 'max-limit': limN(lim[p]), rate: '0/0', bytes: Math.round(Math.random() * 3e9) + '/' + Math.round(Math.random() * 2e10), dynamic: 'true', disabled: 'false', comment: '' })), { '.id': I(), name: 'Hotspot-Total', target: '172.16.20.0/24', 'max-limit': '20000000/50000000', rate: '0/0', bytes: '1888312922/9981722311', dynamic: 'false', disabled: 'false', comment: 'Limit total hotspot' }],
+    '/queue/tree': [{ '.id': I(), name: 'Total-Download', parent: 'global', 'packet-mark': '', 'limit-at': '0', 'max-limit': '200000000', priority: '8', rate: '0', disabled: 'false' }, { '.id': I(), name: 'Hotspot-DL', parent: 'Total-Download', 'packet-mark': 'pkt-hotspot', 'limit-at': '10000000', 'max-limit': '50000000', priority: '8', rate: '0', disabled: 'false' }],
+    '/queue/type': [['default', 'pfifo'], ['ethernet-default', 'pfifo'], ['pcq-upload-default', 'pcq'], ['pcq-download-default', 'pcq'], ['only-hardware-queue', 'none']].map(([n, k]) => ({ '.id': I(), name: n, kind: k, default: 'true' })),
+    '/system/package': [{ '.id': I(), name: 'routeros', version: '7.16.1', 'build-time': '2024-10-10 14:03:32', size: '12.9MiB', disabled: 'false' }],
+    '/system/scheduler': [{ '.id': I(), name: 'backup-harian', 'start-date': '2026-01-01', 'start-time': '02:00:00', interval: '1d', 'on-event': 'backup-auto', owner: 'admin', 'run-count': '331', 'next-run': '2026-11-29 02:00:00', disabled: 'false' }, { '.id': I(), name: 'isolir-tgl-10', 'start-date': '2026-01-10', 'start-time': '00:05:00', interval: '4w2d', 'on-event': 'isolir-otomatis', owner: 'admin', 'run-count': '10', 'next-run': '2026-12-10 00:05:00', disabled: 'true' }],
+    '/system/script': [{ '.id': I(), name: 'backup-auto', owner: 'admin', source: '/system backup save name=("auto-" . [/system clock get date])\n/export file=("auto-" . [/system clock get date])', 'last-started': '2026-11-28 02:00:00', 'run-count': '331', policy: 'ftp,reboot,read,write,policy,test,password,sensitive' }, { '.id': I(), name: 'isolir-otomatis', owner: 'admin', source: ':foreach i in=[/ppp secret find where comment~"Belum bayar"] do={\n  /ppp secret set $i profile=ISOLIR\n  /ppp active remove [find name=[/ppp secret get $i name]]\n}', 'last-started': '', 'run-count': '0', policy: 'read,write,policy,test' }],
+    '/user': [{ '.id': I(), name: 'admin', group: 'full', address: '', 'last-logged-in': '2026-11-28 10:02:11', disabled: 'false', comment: 'system default user' }, { '.id': I(), name: 'teknisi', group: 'read', address: '192.168.88.0/24', 'last-logged-in': '2026-11-26 15:40:02', disabled: 'false' }],
+    '/file': [{ '.id': I(), name: 'auto-2026-11-28.backup', type: 'backup', size: '421376', 'creation-time': '2026-11-28 02:00:01' }, { '.id': I(), name: 'auto-2026-11-28.rsc', type: 'script', size: '18822', 'creation-time': '2026-11-28 02:00:03' }, { '.id': I(), name: 'hotspot', type: 'directory', size: '', 'creation-time': '2026-01-03 09:00:00' }, { '.id': I(), name: 'hotspot/login.html', type: '.html file', size: '6211', 'creation-time': '2026-01-03 09:00:00' }],
+    '/log': log,
+    '/radius': [],
+    '/tool/netwatch': [{ '.id': I(), host: '8.8.8.8', interval: '30s', timeout: '1s', status: 'up', since: '2026-11-28 07:44:10', comment: 'Cek internet', disabled: 'false' }, { '.id': I(), host: '192.168.100.1', interval: '10s', timeout: '1s', status: 'up', since: '2026-11-16 08:13:02', comment: 'OLT', disabled: 'false' }, { '.id': I(), host: '192.168.88.2', interval: '30s', timeout: '1s', status: 'down', since: '2026-11-28 09:51:37', comment: 'AP Lantai 2', disabled: 'false' }],
+    '@/system/identity': { name: 'MikroTik-ISP' },
+    '@/system/clock': { 'time-zone-name': 'Asia/Jakarta', 'time-zone-autodetect': 'true', 'gmt-offset': '+07:00' },
+    '@/ip/dns': { servers: '8.8.8.8,1.1.1.1', 'dynamic-servers': '', 'allow-remote-requests': 'true', 'max-udp-packet-size': '4096', 'cache-size': '4096', 'cache-max-ttl': '1w', 'cache-used': '1187' },
+    '@/system/routerboard': { routerboard: 'true', model: 'RB4011iGS+', 'serial-number': 'HD2081A7XXX', 'firmware-type': 'al2', 'factory-firmware': '6.45.9', 'current-firmware': '7.16.1', 'upgrade-firmware': '7.16.1' },
+  };
+  D.seq = id + 0x10;
+  return db;
+}
+function demoExec(D, s) {
+  s = s.trim();
+  const m = s.match(/^:put\s+"?(.*?)"?$/); if (m) return m[1];
+  if (/^\/system identity set name=/.test(s)) { D.db['@/system/identity'].name = s.split('name=')[1].replace(/"/g, ''); return ''; }
+  if (/reboot|shutdown/.test(s)) return 'Perintah ini dinonaktifkan di Mode Demo.';
+  return '(demo) perintah dijalankan: ' + s;
+}
+
+/* =========================================================
+   Definisi menu & jendela
+   ========================================================= */
+const C = (k, t, w, f, cls) => ({ k, t, w, f, cls });
+const F = (k, t, type = 'text', o, f) => ({ k, t, type, o, f });
+const bytesC = (k, t) => C(k, t, 80, fBytes, 'n');
+const Fl = {
+  std: r => (tru(r.disabled) ? 'X' : '') + (tru(r.invalid) ? 'I' : '') + (tru(r.dynamic) ? 'D' : ''),
+  iface: r => (tru(r.disabled) ? 'X' : '') + (tru(r.dynamic) ? 'D' : '') + (tru(r.running) ? 'R' : '') + (tru(r.slave) ? 'S' : ''),
+  route: r => (tru(r.disabled) ? 'X' : '') + (tru(r.dynamic) ? 'D' : '') + (tru(r.active) ? 'A' : '') + (tru(r.static) ? 'S' : '') + (tru(r.connect) ? 'C' : ''),
+  none: () => ''
+};
+const SVC = ['any', 'pppoe', 'pptp', 'l2tp', 'ovpn', 'sstp', 'async'];
+const YESNO = ['yes', 'no'];
+const ACTIONS = ['accept', 'drop', 'reject', 'add-src-to-address-list', 'add-dst-to-address-list', 'fasttrack-connection', 'jump', 'log', 'passthrough', 'return', 'tarpit'];
+const NAT_ACT = ['masquerade', 'src-nat', 'dst-nat', 'redirect', 'netmap', 'same', 'accept', 'return', 'jump', 'log', 'passthrough'];
+const PROTO = ['', 'tcp', 'udp', 'icmp', 'gre', 'ospf', 'ipsec-esp', 'ipsec-ah', 'l2tp'];
+const fwCols = extra => [C('chain', 'Chain', 80), C('action', 'Action', 110), C('src-address', 'Src. Address', 110), C('dst-address', 'Dst. Address', 110), C('protocol', 'Proto', 50), C('dst-port', 'Dst. Port', 70), C('in-interface', 'In. Interface', 100), C('out-interface', 'Out. Interface', 100), ...extra, bytesC('bytes', 'Bytes'), C('packets', 'Packets', 70, null, 'n')];
+const fwFields = (acts, extra = []) => [F('chain', 'Chain', 'select', ['input', 'forward', 'output', 'prerouting', 'postrouting', 'srcnat', 'dstnat']), F('src-address', 'Src. Address'), F('dst-address', 'Dst. Address'), F('protocol', 'Protocol', 'select', PROTO), F('src-port', 'Src. Port'), F('dst-port', 'Dst. Port'), F('in-interface', 'In. Interface', 'ref', '/interface'), F('out-interface', 'Out. Interface', 'ref', '/interface'), F('src-address-list', 'Src. Address List', 'ref', '/ip/firewall/address-list:list'), F('dst-address-list', 'Dst. Address List', 'ref', '/ip/firewall/address-list:list'), F('connection-state', 'Connection State'), F('action', 'Action', 'select', acts), ...extra];
+
+const WIN = {
+  interfaces: { title: 'Interface List', w: 760, h: 420, tabs: [
+    { t: 'Interface', path: '/interface', flags: Fl.iface, add: false, rate: true, refresh: 2000, name: 'Interface',
+      cols: [C('name', 'Name', 150), C('type', 'Type', 90), C('actual-mtu', 'Actual MTU', 70, null, 'n'), C('_tx', 'Tx', 90, null, 'n'), C('_rx', 'Rx', 90, null, 'n'), C('_txp', 'Tx Packet (p/s)', 100, null, 'n'), C('_rxp', 'Rx Packet (p/s)', 100, null, 'n')],
+      fields: [F('name', 'Name'), F('type', 'Type', 'ro'), F('mtu', 'MTU'), F('actual-mtu', 'Actual MTU', 'ro'), F('l2mtu', 'L2 MTU', 'ro'), F('mac-address', 'MAC Address', 'ro'), F('running', 'Running', 'ro'), F('last-link-up-time', 'Last Link Up Time', 'ro'), F('link-downs', 'Link Downs', 'ro'), F('tx-byte', 'Tx Bytes', 'ro', null, fBytes), F('rx-byte', 'Rx Bytes', 'ro', null, fBytes)] },
+    { t: 'Ethernet', path: '/interface/ethernet', flags: Fl.iface, add: false, remove: false, name: 'Interface',
+      cols: [C('name', 'Name', 150), C('mtu', 'MTU', 60, null, 'n'), C('mac-address', 'MAC Address', 130), C('arp', 'ARP', 80), C('speed', 'Speed', 80)],
+      fields: [F('name', 'Name'), F('mtu', 'MTU'), F('mac-address', 'MAC Address'), F('arp', 'ARP', 'select', ['enabled', 'disabled', 'proxy-arp', 'reply-only', 'local-proxy-arp']), F('auto-negotiation', 'Auto Negotiation', 'check'), F('speed', 'Speed', 'ro')] },
+    { t: 'VLAN', path: '/interface/vlan', flags: Fl.iface, name: 'Interface',
+      cols: [C('name', 'Name', 150), C('mtu', 'MTU', 60, null, 'n'), C('vlan-id', 'VLAN ID', 70, null, 'n'), C('interface', 'Interface', 130)],
+      fields: [F('name', 'Name'), F('mtu', 'MTU'), F('vlan-id', 'VLAN ID'), F('interface', 'Interface', 'ref', '/interface')] },
+    { t: 'Interface List', path: '/interface/list/member', name: 'Interface List Member',
+      cols: [C('list', 'List', 120), C('interface', 'Interface', 150)],
+      fields: [F('list', 'List', 'ref', '/interface/list'), F('interface', 'Interface', 'ref', '/interface')] },
+  ] },
+  wireless: { title: 'Wireless Tables', w: 760, h: 380, tabs: [
+    { t: 'WiFi Interfaces', path: '/interface/wireless', flags: Fl.iface, add: false, name: 'Interface',
+      cols: [C('name', 'Name', 110), C('mode', 'Mode', 90), C('band', 'Band', 100), C('ssid', 'SSID', 130), C('frequency', 'Frequency', 70), C('channel-width', 'Channel Width', 110)],
+      fields: [F('name', 'Name'), F('mode', 'Mode', 'select', ['ap-bridge', 'station', 'station-bridge', 'bridge', 'wds-slave', 'station-pseudobridge']), F('ssid', 'SSID'), F('band', 'Band'), F('frequency', 'Frequency'), F('channel-width', 'Channel Width'), F('security-profile', 'Security Profile', 'ref', '/interface/wireless/security-profiles')] },
+    { t: 'Registration', path: '/interface/wireless/registration-table', ro: true, remove: true, name: 'Registration',
+      cols: [C('interface', 'Interface', 90), C('mac-address', 'MAC Address', 130), C('signal-strength', 'Signal Strength', 110), C('tx-rate', 'Tx Rate', 80), C('rx-rate', 'Rx Rate', 80), C('uptime', 'Uptime', 90)] },
+    { t: 'WiFi (v7)', path: '/interface/wifi', flags: Fl.iface, add: false, name: 'WiFi',
+      cols: [C('name', 'Name', 110), C('configuration.mode', 'Mode', 90), C('configuration.ssid', 'SSID', 130), C('channel.band', 'Band', 90), C('channel.frequency', 'Frequency', 90)],
+      fields: [F('name', 'Name'), F('configuration.ssid', 'SSID'), F('configuration.mode', 'Mode', 'select', ['ap', 'station']), F('channel.frequency', 'Frequency'), F('security.passphrase', 'Passphrase')] },
+  ] },
+  bridge: { title: 'Bridge', w: 680, h: 360, tabs: [
+    { t: 'Bridge', path: '/interface/bridge', flags: Fl.iface, name: 'Interface',
+      cols: [C('name', 'Name', 140), C('mtu', 'MTU', 60), C('actual-mtu', 'Actual MTU', 70), C('mac-address', 'MAC Address', 130), C('protocol-mode', 'Protocol Mode', 90)],
+      fields: [F('name', 'Name'), F('mtu', 'MTU'), F('protocol-mode', 'Protocol Mode', 'select', ['none', 'rstp', 'stp', 'mstp']), F('mac-address', 'MAC Address', 'ro')] },
+    { t: 'Ports', path: '/interface/bridge/port', flags: r => Fl.std(r) + (tru(r.inactive) ? 'I' : ''), name: 'Bridge Port',
+      cols: [C('interface', 'Interface', 130), C('bridge', 'Bridge', 120), C('horizon', 'Horizon', 70), C('pvid', 'PVID', 50)],
+      fields: [F('interface', 'Interface', 'ref', '/interface'), F('bridge', 'Bridge', 'ref', '/interface/bridge'), F('horizon', 'Horizon'), F('pvid', 'PVID')] },
+    { t: 'Hosts', path: '/interface/bridge/host', ro: true, flags: r => (tru(r.dynamic) ? 'D' : '') + (tru(r.local) ? 'L' : ''), name: 'Host',
+      cols: [C('mac-address', 'MAC Address', 130), C('on-interface', 'On Interface', 110), C('bridge', 'Bridge', 110)] },
+  ] },
+  ppp: { title: 'PPP', w: 800, h: 420, tabs: [
+    { t: 'Secrets', path: '/ppp/secret', name: 'PPP Secret',
+      cols: [C('name', 'Name', 120), C('password', 'Password', 90), C('service', 'Service', 60), C('caller-id', 'Caller ID', 110), C('profile', 'Profile', 100), C('local-address', 'Local Address', 100), C('remote-address', 'Remote Address', 110), C('last-logged-out', 'Last Logged Out', 140)],
+      fields: [F('name', 'Name'), F('password', 'Password'), F('service', 'Service', 'select', SVC), F('caller-id', 'Caller ID'), F('profile', 'Profile', 'ref', '/ppp/profile'), F('local-address', 'Local Address'), F('remote-address', 'Remote Address'), F('routes', 'Routes'), F('limit-bytes-in', 'Limit Bytes In'), F('limit-bytes-out', 'Limit Bytes Out'), F('last-logged-out', 'Last Logged Out', 'ro')] },
+    { t: 'Active Connections', path: '/ppp/active', ro: true, remove: true, flags: r => tru(r.radius) ? 'R' : '', name: 'PPP Active', removeLabel: 'Disconnect',
+      cols: [C('name', 'Name', 110), C('service', 'Service', 60), C('caller-id', 'Caller ID', 130), C('encoding', 'Encoding', 80), C('address', 'Address', 110), C('uptime', 'Uptime', 100)] },
+    { t: 'Profiles', path: '/ppp/profile', flags: r => tru(r.default) ? '*' : '', name: 'PPP Profile',
+      cols: [C('name', 'Name', 140), C('local-address', 'Local Address', 110), C('remote-address', 'Remote Address', 110), C('rate-limit', 'Rate Limit (rx/tx)', 120), C('only-one', 'Only One', 70)],
+      fields: [F('name', 'Name'), F('local-address', 'Local Address'), F('remote-address', 'Remote Address', 'ref', '/ip/pool'), F('rate-limit', 'Rate Limit (rx/tx)'), F('dns-server', 'DNS Server'), F('address-list', 'Address List'), F('parent-queue', 'Parent Queue'), F('only-one', 'Only One', 'select', ['default', 'yes', 'no'])] },
+    { t: 'PPPoE Servers', path: '/interface/pppoe-server/server', name: 'PPPoE Service',
+      cols: [C('service-name', 'Service', 110), C('interface', 'Interface', 120), C('max-mtu', 'Max MTU', 60), C('max-mru', 'Max MRU', 60), C('default-profile', 'Default Profile', 110), C('one-session-per-host', 'One Session Per Host', 130)],
+      fields: [F('service-name', 'Service Name'), F('interface', 'Interface', 'ref', '/interface'), F('max-mtu', 'Max MTU'), F('max-mru', 'Max MRU'), F('default-profile', 'Default Profile', 'ref', '/ppp/profile'), F('one-session-per-host', 'One Session Per Host', 'check'), F('authentication', 'Authentication')] },
+  ] },
+  ipaddr: { title: 'Address List', w: 560, h: 340, tabs: [
+    { path: '/ip/address', name: 'Address', cols: [C('address', 'Address', 130), C('network', 'Network', 110), C('interface', 'Interface', 140)],
+      fields: [F('address', 'Address'), F('network', 'Network'), F('interface', 'Interface', 'ref', '/interface')] }] },
+  iparp: { title: 'ARP List', w: 560, h: 320, tabs: [
+    { path: '/ip/arp', name: 'ARP', flags: r => Fl.std(r) + (tru(r.complete) ? 'C' : ''), cols: [C('address', 'IP Address', 120), C('mac-address', 'MAC Address', 130), C('interface', 'Interface', 130)],
+      fields: [F('address', 'Address'), F('mac-address', 'MAC Address'), F('interface', 'Interface', 'ref', '/interface')] }] },
+  dhcpc: { title: 'DHCP Client', w: 620, h: 300, tabs: [
+    { path: '/ip/dhcp-client', name: 'DHCP Client', cols: [C('interface', 'Interface', 120), C('use-peer-dns', 'Use Peer DNS', 90), C('add-default-route', 'Add Default Route', 120), C('address', 'IP Address', 120), C('status', 'Status', 100)],
+      fields: [F('interface', 'Interface', 'ref', '/interface'), F('use-peer-dns', 'Use Peer DNS', 'check'), F('add-default-route', 'Add Default Route', 'select', ['yes', 'no', 'special-classless']), F('status', 'Status', 'ro'), F('address', 'IP Address', 'ro')] }] },
+  dhcps: { title: 'DHCP Server', w: 720, h: 380, tabs: [
+    { t: 'DHCP', path: '/ip/dhcp-server', name: 'DHCP Server', cols: [C('name', 'Name', 120), C('interface', 'Interface', 120), C('lease-time', 'Lease Time', 80), C('address-pool', 'Address Pool', 110)],
+      fields: [F('name', 'Name'), F('interface', 'Interface', 'ref', '/interface'), F('lease-time', 'Lease Time'), F('address-pool', 'Address Pool', 'ref', '/ip/pool')] },
+    { t: 'Networks', path: '/ip/dhcp-server/network', name: 'DHCP Network', flags: Fl.none, toggle: false, cols: [C('address', 'Address', 130), C('gateway', 'Gateway', 110), C('dns-server', 'DNS Servers', 140)],
+      fields: [F('address', 'Address'), F('gateway', 'Gateway'), F('netmask', 'Netmask'), F('dns-server', 'DNS Servers'), F('domain', 'Domain')] },
+    { t: 'Leases', path: '/ip/dhcp-server/lease', name: 'DHCP Lease', extra: [{ t: 'Make Static', cmd: 'make-static' }],
+      cols: [C('address', 'Address', 120), C('mac-address', 'MAC Address', 130), C('host-name', 'Host Name', 120), C('server', 'Server', 90), C('status', 'Status', 70), C('expires-after', 'Expires After', 90)],
+      fields: [F('address', 'Address'), F('mac-address', 'MAC Address'), F('server', 'Server', 'ref', '/ip/dhcp-server'), F('host-name', 'Host Name', 'ro'), F('status', 'Status', 'ro'), F('expires-after', 'Expires After', 'ro')] },
+  ] },
+  dns: { title: 'DNS Settings', w: 520, h: 420, tabs: [
+    { t: 'Settings', path: '/ip/dns', single: true, fields: [F('servers', 'Servers'), F('dynamic-servers', 'Dynamic Servers', 'ro'), F('allow-remote-requests', 'Allow Remote Requests', 'check'), F('max-udp-packet-size', 'Max UDP Packet Size'), F('cache-size', 'Cache Size (KiB)'), F('cache-max-ttl', 'Cache Max TTL'), F('cache-used', 'Cache Used (KiB)', 'ro')] },
+    { t: 'Static', path: '/ip/dns/static', name: 'DNS Static', cols: [C('name', 'Name', 150), C('address', 'Address', 120), C('ttl', 'TTL', 60)],
+      fields: [F('name', 'Name'), F('address', 'Address'), F('ttl', 'TTL')] },
+  ] },
+  firewall: { title: 'Firewall', w: 900, h: 440, tabs: [
+    { t: 'Filter Rules', path: '/ip/firewall/filter', idx: true, name: 'Firewall Rule', refresh: 3000, cols: fwCols([]), fields: fwFields(ACTIONS, [F('address-list', 'Address List'), F('jump-target', 'Jump Target')]) },
+    { t: 'NAT', path: '/ip/firewall/nat', idx: true, name: 'NAT Rule', refresh: 3000, cols: fwCols([C('to-addresses', 'To Addresses', 110), C('to-ports', 'To Ports', 70)]), fields: fwFields(NAT_ACT, [F('to-addresses', 'To Addresses'), F('to-ports', 'To Ports')]) },
+    { t: 'Mangle', path: '/ip/firewall/mangle', idx: true, name: 'Mangle Rule', cols: [C('chain', 'Chain', 90), C('action', 'Action', 130), C('in-interface', 'In. Interface', 110), C('new-connection-mark', 'New Conn. Mark', 110), C('new-packet-mark', 'New Packet Mark', 110), C('passthrough', 'Passthrough', 80), bytesC('bytes', 'Bytes'), C('packets', 'Packets', 70, null, 'n')],
+      fields: fwFields(['mark-connection', 'mark-packet', 'mark-routing', 'change-mss', 'change-ttl', 'accept', 'passthrough', 'jump', 'return'], [F('new-connection-mark', 'New Connection Mark'), F('new-packet-mark', 'New Packet Mark'), F('new-routing-mark', 'New Routing Mark'), F('passthrough', 'Passthrough', 'check')]) },
+    { t: 'Address Lists', path: '/ip/firewall/address-list', name: 'Address List', cols: [C('list', 'Name', 120), C('address', 'Address', 130), C('creation-time', 'Creation Time', 140), C('timeout', 'Timeout', 80)],
+      fields: [F('list', 'Name', 'ref', '/ip/firewall/address-list:list'), F('address', 'Address'), F('timeout', 'Timeout')] },
+  ] },
+  hotspot: { title: 'Hotspot', w: 820, h: 420, tabs: [
+    { t: 'Servers', path: '/ip/hotspot', name: 'Hotspot Server', cols: [C('name', 'Name', 100), C('interface', 'Interface', 120), C('address-pool', 'Address Pool', 110), C('profile', 'Profile', 90), C('addresses-per-mac', 'Addr. Per MAC', 90)],
+      fields: [F('name', 'Name'), F('interface', 'Interface', 'ref', '/interface'), F('address-pool', 'Address Pool', 'ref', '/ip/pool'), F('profile', 'Profile', 'ref', '/ip/hotspot/profile'), F('addresses-per-mac', 'Addresses Per MAC')] },
+    { t: 'Users', path: '/ip/hotspot/user', name: 'Hotspot User', cols: [C('server', 'Server', 70), C('name', 'Name', 110), C('password', 'Password', 80), C('profile', 'Profile', 90), C('limit-uptime', 'Uptime Limit', 80), C('uptime', 'Uptime', 70), bytesC('bytes-in', 'Bytes In'), bytesC('bytes-out', 'Bytes Out')],
+      fields: [F('server', 'Server', 'ref', '/ip/hotspot'), F('name', 'Name'), F('password', 'Password'), F('profile', 'Profile', 'ref', '/ip/hotspot/user/profile'), F('mac-address', 'MAC Address'), F('limit-uptime', 'Limit Uptime'), F('limit-bytes-total', 'Limit Bytes Total'), F('uptime', 'Uptime', 'ro')] },
+    { t: 'User Profiles', path: '/ip/hotspot/user/profile', name: 'Hotspot User Profile', toggle: false, cols: [C('name', 'Name', 120), C('shared-users', 'Shared Users', 90), C('rate-limit', 'Rate Limit (rx/tx)', 120)],
+      fields: [F('name', 'Name'), F('shared-users', 'Shared Users'), F('rate-limit', 'Rate Limit (rx/tx)'), F('address-pool', 'Address Pool', 'ref', '/ip/pool'), F('session-timeout', 'Session Timeout'), F('keepalive-timeout', 'Keepalive Timeout')] },
+    { t: 'Active', path: '/ip/hotspot/active', ro: true, remove: true, name: 'Hotspot Active', refresh: 4000, cols: [C('server', 'Server', 80), C('user', 'User', 100), C('address', 'Address', 110), C('mac-address', 'MAC Address', 130), C('uptime', 'Uptime', 80), C('session-time-left', 'Session Time Left', 110), bytesC('bytes-in', 'Bytes In'), bytesC('bytes-out', 'Bytes Out')] },
+    { t: 'Hosts', path: '/ip/hotspot/host', ro: true, remove: true, name: 'Hotspot Host', cols: [C('mac-address', 'MAC Address', 130), C('address', 'Address', 110), C('to-address', 'To Address', 110), C('server', 'Server', 80)] },
+  ] },
+  pool: { title: 'IP Pool', w: 560, h: 300, tabs: [
+    { path: '/ip/pool', name: 'IP Pool', toggle: false, flags: Fl.none, cols: [C('name', 'Name', 120), C('ranges', 'Addresses', 220), C('next-pool', 'Next Pool', 90)], fields: [F('name', 'Name'), F('ranges', 'Addresses'), F('next-pool', 'Next Pool', 'ref', '/ip/pool')] }] },
+  neighbors: { title: 'Neighbor List', w: 780, h: 320, tabs: [
+    { path: '/ip/neighbor', ro: true, name: 'Neighbor', cols: [C('interface', 'Interface', 100), C('address', 'IP Address', 110), C('mac-address', 'MAC Address', 130), C('identity', 'Identity', 110), C('version', 'Version', 130), C('board', 'Board', 120), C('uptime', 'Uptime', 80)] }] },
+  routes: { title: 'Route List', w: 720, h: 360, tabs: [
+    { path: '/ip/route', name: 'Route', flags: Fl.route, cols: [C('dst-address', 'Dst. Address', 130), C('gateway', 'Gateway', 140), C('distance', 'Distance', 60, null, 'n'), C('routing-table', 'Routing Table', 90), C('pref-src', 'Pref. Source', 100)],
+      fields: [F('dst-address', 'Dst. Address'), F('gateway', 'Gateway'), F('distance', 'Distance'), F('routing-table', 'Routing Table'), F('pref-src', 'Pref. Source'), F('check-gateway', 'Check Gateway', 'select', ['', 'ping', 'arp', 'bfd'])] }] },
+  services: { title: 'IP Service List', w: 520, h: 330, tabs: [
+    { path: '/ip/service', name: 'IP Service', add: false, remove: false, cols: [C('name', 'Name', 90), C('port', 'Port', 60, null, 'n'), C('address', 'Available From', 150), C('certificate', 'Certificate', 90)],
+      fields: [F('name', 'Name', 'ro'), F('port', 'Port'), F('address', 'Available From'), F('certificate', 'Certificate')] }] },
+  identity: { title: 'Identity', w: 360, h: 170, tabs: [{ path: '/system/identity', single: true, fields: [F('name', 'Identity')] }] },
+  clock: { title: 'Clock', w: 420, h: 280, tabs: [{ path: '/system/clock', single: true, refresh: 1000, fields: [F('time', 'Time'), F('date', 'Date'), F('time-zone-autodetect', 'Time Zone Autodetect', 'check'), F('time-zone-name', 'Time Zone Name'), F('gmt-offset', 'GMT Offset', 'ro')] }] },
+  resource: { title: 'Resources', w: 460, h: 470, tabs: [{ path: '/system/resource', single: true, ro: true, refresh: 2000, gauge: true,
+    fields: [F('uptime', 'Uptime', 'ro'), F('version', 'Version', 'ro'), F('build-time', 'Build Time', 'ro'), F('factory-software', 'Factory Software', 'ro'), F('free-memory', 'Free Memory', 'ro', null, fBytes), F('total-memory', 'Total Memory', 'ro', null, fBytes), F('cpu', 'CPU', 'ro'), F('cpu-count', 'CPU Count', 'ro'), F('cpu-frequency', 'CPU Frequency', 'ro', null, mhz), F('cpu-load', 'CPU Load', 'ro', null, pct), F('free-hdd-space', 'Free HDD Space', 'ro', null, fBytes), F('total-hdd-space', 'Total HDD Size', 'ro', null, fBytes), F('architecture-name', 'Architecture Name', 'ro'), F('board-name', 'Board Name', 'ro'), F('platform', 'Platform', 'ro')] }] },
+  routerboard: { title: 'RouterBOARD', w: 420, h: 300, tabs: [{ path: '/system/routerboard', single: true, ro: true, fields: [F('model', 'Model', 'ro'), F('serial-number', 'Serial Number', 'ro'), F('firmware-type', 'Firmware Type', 'ro'), F('factory-firmware', 'Factory Firmware', 'ro'), F('current-firmware', 'Current Firmware', 'ro'), F('upgrade-firmware', 'Upgrade Firmware', 'ro')] }] },
+  packages: { title: 'Package List', w: 520, h: 300, tabs: [{ path: '/system/package', ro: true, name: 'Package', cols: [C('name', 'Name', 140), C('version', 'Version', 90), C('build-time', 'Build Time', 140), C('size', 'Size', 70)] }] },
+  scheduler: { title: 'Scheduler', w: 760, h: 340, tabs: [
+    { path: '/system/scheduler', name: 'Schedule', cols: [C('name', 'Name', 120), C('start-date', 'Start Date', 90), C('start-time', 'Start Time', 80), C('interval', 'Interval', 70), C('owner', 'Owner', 70), C('run-count', 'Run Count', 70, null, 'n'), C('next-run', 'Next Run', 140)],
+      fields: [F('name', 'Name'), F('start-date', 'Start Date'), F('start-time', 'Start Time'), F('interval', 'Interval'), F('on-event', 'On Event', 'area'), F('run-count', 'Run Count', 'ro'), F('next-run', 'Next Run', 'ro')] }] },
+  scripts: { title: 'Script List', w: 680, h: 340, tabs: [
+    { path: '/system/script', name: 'Script', toggle: false, extra: [{ t: 'Run Script', cmd: 'run' }], cols: [C('name', 'Name', 140), C('owner', 'Owner', 80), C('last-started', 'Last Time Started', 140), C('run-count', 'Run Count', 70, null, 'n')],
+      fields: [F('name', 'Name'), F('policy', 'Policy'), F('source', 'Source', 'area'), F('last-started', 'Last Time Started', 'ro'), F('run-count', 'Run Count', 'ro')] }] },
+  users: { title: 'User List', w: 600, h: 320, tabs: [
+    { path: '/user', name: 'User', cols: [C('name', 'Name', 110), C('group', 'Group', 80), C('address', 'Allowed Address', 140), C('last-logged-in', 'Last Logged In', 140)],
+      fields: [F('name', 'Name'), F('group', 'Group', 'select', ['full', 'write', 'read']), F('address', 'Allowed Address'), F('password', 'Password (baru)', 'pass'), F('last-logged-in', 'Last Logged In', 'ro')] }] },
+  queues: { title: 'Queue List', w: 860, h: 420, tabs: [
+    { t: 'Simple Queues', path: '/queue/simple', idx: true, name: 'Simple Queue', refresh: 2000,
+      cols: [C('name', 'Name', 130), C('target', 'Target', 130), C('max-limit', 'Upload Max Limit', 110, half(0, fLim)), C('max-limit#', 'Download Max Limit', 120, (v, r) => half(1, fLim)(r['max-limit'])), C('rate', 'Upload', 90, half(0, fBps), 'n'), C('rate#', 'Download', 90, (v, r) => half(1, fBps)(r.rate), 'n')],
+      fields: [F('name', 'Name'), F('target', 'Target'), F('max-limit', 'Max Limit (up/down)'), F('limit-at', 'Limit At (up/down)'), F('burst-limit', 'Burst Limit'), F('burst-threshold', 'Burst Threshold'), F('burst-time', 'Burst Time'), F('parent', 'Parent', 'ref', '/queue/simple'), F('priority', 'Priority'), F('queue', 'Queue Type'), F('bytes', 'Bytes (up/down)', 'ro')] },
+    { t: 'Queue Tree', path: '/queue/tree', name: 'Queue', refresh: 2000,
+      cols: [C('name', 'Name', 130), C('parent', 'Parent', 110), C('packet-mark', 'Packet Marks', 110), C('limit-at', 'Limit At (bits/s)', 110, fLim), C('max-limit', 'Max Limit (bits/s)', 110, fLim), C('rate', 'Rate', 90, fBps, 'n')],
+      fields: [F('name', 'Name'), F('parent', 'Parent'), F('packet-mark', 'Packet Marks'), F('queue', 'Queue Type', 'ref', '/queue/type'), F('priority', 'Priority'), F('limit-at', 'Limit At'), F('max-limit', 'Max Limit')] },
+    { t: 'Queue Types', path: '/queue/type', name: 'Queue Type', toggle: false, flags: r => tru(r.default) ? '*' : '', cols: [C('name', 'Type Name', 160), C('kind', 'Kind', 80)],
+      fields: [F('name', 'Type Name'), F('kind', 'Kind', 'select', ['pcq', 'pfifo', 'bfifo', 'sfq', 'red', 'fq-codel', 'cake']), F('pcq-rate', 'PCQ Rate'), F('pcq-classifier', 'PCQ Classifier')] },
+  ] },
+  files: { title: 'File List', w: 640, h: 360, tabs: [{ path: '/file', name: 'File', add: false, toggle: false, comment: false, cols: [C('name', 'File Name', 220), C('type', 'Type', 90), C('size', 'Size', 80, fBytes, 'n'), C('creation-time', 'Creation Time', 140)] }] },
+  log: { title: 'Log', w: 820, h: 400, tabs: [{ path: '/log', ro: true, name: 'Log', refresh: 3000, tail: 600, flags: Fl.none, cols: [C('time', 'Time', 130), C('topics', 'Buffer/Topics', 150), C('message', 'Message', 500)] }] },
+  radius: { title: 'RADIUS Servers', w: 620, h: 300, tabs: [{ path: '/radius', name: 'RADIUS Server', cols: [C('service', 'Service', 110), C('address', 'Address', 120), C('secret', 'Secret', 90), C('timeout', 'Timeout', 70)],
+    fields: [F('service', 'Service'), F('address', 'Address'), F('secret', 'Secret'), F('authentication-port', 'Authentication Port'), F('accounting-port', 'Accounting Port'), F('timeout', 'Timeout')] }] },
+  netwatch: { title: 'Netwatch', w: 640, h: 320, tabs: [{ path: '/tool/netwatch', name: 'Netwatch Host', refresh: 5000, flags: r => Fl.std(r) + (r.status === 'down' ? '!' : ''), cols: [C('host', 'Host', 120), C('interval', 'Interval', 70), C('timeout', 'Timeout', 70), C('status', 'Status', 60), C('since', 'Since', 140)],
+    fields: [F('host', 'Host'), F('interval', 'Interval'), F('timeout', 'Timeout'), F('up-script', 'Up Script', 'area'), F('down-script', 'Down Script', 'area'), F('status', 'Status', 'ro')] }] },
+  ping: { title: 'Ping', w: 560, h: 420, special: 'ping' },
+  terminal: { title: 'Terminal', w: 720, h: 420, special: 'terminal' },
+};
+
+const ICO = (bg, s) => ({ bg, s });
+const MENU = [
+  { t: 'Quick View', i: ICO('#3f8f3f', '★'), w: 'resource' },
+  { t: 'Interfaces', i: ICO('#2e7d32', '⇄'), w: 'interfaces' },
+  { t: 'Wireless', i: ICO('#1565c0', '≋'), w: 'wireless' },
+  { t: 'Bridge', i: ICO('#6d4c41', '⋈'), w: 'bridge' },
+  { t: 'PPP', i: ICO('#00838f', 'P'), w: 'ppp' },
+  { t: 'IP', i: ICO('#3949ab', 'IP'), sub: [
+    { t: 'ARP', w: 'iparp' }, { t: 'Addresses', w: 'ipaddr' }, { t: 'DHCP Client', w: 'dhcpc' }, { t: 'DHCP Server', w: 'dhcps' }, { t: 'DNS', w: 'dns' },
+    { t: 'Firewall', w: 'firewall' }, { t: 'Hotspot', w: 'hotspot' }, { t: 'Neighbors', w: 'neighbors' }, { t: 'Pool', w: 'pool' }, { t: 'Routes', w: 'routes' }, { t: 'Services', w: 'services' }] },
+  { t: 'System', i: ICO('#546e7a', '⚙'), sub: [
+    { t: 'Clock', w: 'clock' }, { t: 'Identity', w: 'identity' }, { t: 'Packages', w: 'packages' }, { t: 'Reboot', act: 'reboot' }, { t: 'Resources', w: 'resource' },
+    { t: 'RouterBOARD', w: 'routerboard' }, { t: 'Scheduler', w: 'scheduler' }, { t: 'Scripts', w: 'scripts' }, { t: 'Shutdown', act: 'shutdown' }, { t: 'Users', w: 'users' }] },
+  { t: 'Queues', i: ICO('#ef6c00', '≡'), w: 'queues' },
+  { t: 'Files', i: ICO('#8d6e63', '▤'), w: 'files' },
+  { t: 'Log', i: ICO('#757575', '☰'), w: 'log' },
+  { t: 'RADIUS', i: ICO('#5e35b1', 'R'), w: 'radius' },
+  { t: 'Tools', i: ICO('#c62828', '✚'), sub: [{ t: 'Netwatch', w: 'netwatch' }, { t: 'Ping', w: 'ping' }] },
+  { t: 'New Terminal', i: ICO('#212121', '>_'), w: 'terminal' },
+  { t: 'Exit', i: ICO('#b71c1c', '⏻'), act: 'exit' },
+];
+
+/* path -> tab cfg (untuk terminal "print") */
+const PATHCFG = {};
+for (const w of Object.values(WIN)) for (const t of (w.tabs || [])) PATHCFG[t.path] = t;
+
+/* =========================================================
+   App state
+   ========================================================= */
+const S = { ros: null, wins: [], z: 10, act: null, monTimer: null, cascade: 0 };
+const bus = new EventTarget();
+const changed = path => bus.dispatchEvent(new CustomEvent('changed', { detail: path }));
+
+/* =========================================================
+   Window manager
+   ========================================================= */
+function openWin(key, opts = {}) {
+  const wid = opts.id || key;
+  const ex = S.wins.find(w => w.id === wid);
+  if (ex) { focusWin(ex); return ex; }
+  const def = WIN[key] || opts.def;
+  const el = h('div', { class: 'win' });
+  const w = { id: wid, key, def, el, title: opts.title || def.title, cleanup: [] };
+  const tt = h('span', { class: 'tt' }, w.title);
+  const bMin = h('button', { class: 'wb', title: 'Minimize', onclick: e => { e.stopPropagation(); minWin(w); } }, '_');
+  const bMax = h('button', { class: 'wb mx', title: 'Maximize', onclick: e => { e.stopPropagation(); maxWin(w); } }, '□');
+  const bX = h('button', { class: 'wb x', title: 'Close', onclick: e => { e.stopPropagation(); closeWin(w); } }, '✕');
+  const ttl = h('div', { class: 'ttl' }, tt, bMin, bMax, bX);
+  const body = h('div', { class: 'wbody' });
+  el.append(ttl, body);
+  w.body = body; w.setTitle = t => { w.title = t; tt.textContent = t; renderBar(); };
+  const desk = $('#desk');
+  const dw = desk.clientWidth, dh = desk.clientHeight;
+  const ww = Math.min(def.w || 600, dw - 20), wh = Math.min(def.h || 360, dh - 20);
+  const off = (S.cascade++ % 8) * 24;
+  Object.assign(el.style, { left: Math.max(4, Math.min(20 + off, dw - ww - 4)) + 'px', top: Math.max(4, Math.min(12 + off, dh - wh - 4)) + 'px', width: ww + 'px', height: wh + 'px' });
+  el.addEventListener('pointerdown', () => focusWin(w), true);
+  dragify(w, ttl);
+  desk.append(el); S.wins.push(w);
+  focusWin(w);
+  if (opts.build) opts.build(w); else buildWin(w);
+  closeDrawer();
+  return w;
+}
+function dragify(w, handle) {
+  let sx, sy, ox, oy, on = false;
+  handle.addEventListener('pointerdown', e => {
+    if (isMobile() || e.target.closest('.wb')) return;
+    on = true; sx = e.clientX; sy = e.clientY; ox = w.el.offsetLeft; oy = w.el.offsetTop; handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove', e => {
+    if (!on) return; const d = $('#desk');
+    w.el.style.left = Math.max(-w.el.offsetWidth + 60, Math.min(d.clientWidth - 40, ox + e.clientX - sx)) + 'px';
+    w.el.style.top = Math.max(0, Math.min(d.clientHeight - 24, oy + e.clientY - sy)) + 'px';
+  });
+  handle.addEventListener('pointerup', () => on = false);
+  handle.addEventListener('dblclick', () => { if (!isMobile()) maxWin(w); });
+}
+function focusWin(w) {
+  if (S.act === w && !w.el.classList.contains('min')) return;
+  S.wins.forEach(x => x.el.classList.remove('active'));
+  w.el.classList.remove('min'); w.el.classList.add('active'); w.el.style.zIndex = ++S.z; S.act = w;
+  renderBar(); w.onFocus && w.onFocus();
+}
+function minWin(w) {
+  w.el.classList.add('min'); w.el.classList.remove('active');
+  const rest = S.wins.filter(x => x !== w && !x.el.classList.contains('min')).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex);
+  S.act = null; if (rest[0]) focusWin(rest[0]); else renderBar();
+}
+function maxWin(w) {
+  const s = w.el.style;
+  if (w.prev) { Object.assign(s, w.prev); w.prev = null; }
+  else { w.prev = { left: s.left, top: s.top, width: s.width, height: s.height }; Object.assign(s, { left: '0px', top: '0px', width: '100%', height: '100%' }); }
+}
+function closeWin(w) {
+  w.cleanup.forEach(f => { try { f(); } catch (e) {} });
+  w.el.remove(); S.wins = S.wins.filter(x => x !== w);
+  if (S.act === w) { S.act = null; const rest = S.wins.filter(x => !x.el.classList.contains('min')).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex); if (rest[0]) focusWin(rest[0]); }
+  renderBar();
+}
+function renderBar() {
+  const bar = $('#bar'); bar.innerHTML = '';
+  for (const w of S.wins) {
+    const min = w.el.classList.contains('min');
+    bar.append(h('button', { class: 'tk' + (S.act === w ? ' on' : '') + (min ? ' min' : ''), onclick: () => (S.act === w && !isMobile()) ? minWin(w) : focusWin(w) }, w.title));
+  }
+  bar.hidden = S.wins.length === 0;
+}
+
+/* ---------- Window contents ---------- */
+function buildWin(w) {
+  const def = w.def;
+  if (def.special === 'ping') return buildPing(w);
+  if (def.special === 'terminal') return buildTerminal(w);
+  const tabs = def.tabs;
+  const panes = tabs.map(() => null);
+  let tabBar = null, cur = -1;
+  const holder = h('div', { class: 'pane' });
+  const show = i => {
+    if (cur === i) return; cur = i;
+    if (tabBar) [...tabBar.children].forEach((t, j) => t.classList.toggle('on', j === i));
+    holder.innerHTML = '';
+    if (!panes[i]) panes[i] = tabs[i].single ? FormView(tabs[i], w, null, true) : TableView(tabs[i], w);
+    holder.append(panes[i].el);
+    panes.forEach((p, j) => p && (p.visible = j === i));
+    panes[i].refresh();
+  };
+  if (tabs.length > 1) { tabBar = h('div', { class: 'tabs' }, tabs.map((t, i) => h('div', { class: 'tab', onclick: () => show(i) }, t.t))); w.body.append(tabBar); }
+  w.body.append(holder);
+  w.cleanup.push(() => panes.forEach(p => p && p.destroy()));
+  show(0);
+}
+
+function startPoll(view, ms, w) {
+  if (!ms) return () => {};
+  const t = setInterval(() => {
+    if (!S.ros || document.hidden || !view.visible || w.el.classList.contains('min')) return;
+    if (isMobile() && S.act !== w) return;
+    view.refresh(true);
+  }, ms);
+  return () => clearInterval(t);
+}
+
+/* ---------- TableView ---------- */
+function TableView(cfg, w) {
+  const ro = !!cfg.ro;
+  const can = { add: !ro && cfg.add !== false, remove: ro ? !!cfg.remove : cfg.remove !== false, toggle: !ro && cfg.toggle !== false, comment: !ro && cfg.comment !== false };
+  const st = { rows: [], sel: null, find: '', sort: null, desc: false, prev: {}, busy: false, err: '' };
+  const view = { visible: true };
+  const tbBtn = (cls, title, html, fn, txt) => h('button', { class: 'tbb' + (txt ? ' txt' : ''), title, html, onclick: fn });
+  const bAdd = can.add && tbBtn('', 'Add New', '<span class="g add">+</span>', () => openItem(cfg, null, w));
+  const bRem = can.remove && tbBtn('', cfg.removeLabel || 'Remove', '<span class="g rem">&minus;</span>', () => act('remove'));
+  const bEn = can.toggle && tbBtn('', 'Enable', '<span class="g en">&#10004;</span>', () => act('enable'));
+  const bDis = can.toggle && tbBtn('', 'Disable', '<span class="g dis">&#10008;</span>', () => act('disable'));
+  const bCm = can.comment && tbBtn('', 'Comment', '<span class="cmt"></span>', () => act('comment'));
+  const bRf = tbBtn('', 'Refresh', '<span class="g ref">&#x21bb;</span>', () => view.refresh());
+  const extras = (cfg.extra || []).map(x => tbBtn('', x.t, esc(x.t), () => act('x', x), true));
+  const bOpen = isMobile() && tbBtn('', 'Buka / Edit', '<span style="font-size:15px">&#9998;</span>', () => { const r = selRow(); if (r) openItem(cfg, r, w); });
+  const find = h('input', { class: 'f', placeholder: 'Find', oninput: e => { st.find = e.target.value.toLowerCase(); render(); } });
+  const tb = h('div', { class: 'tb' }, bAdd, bRem, bEn, bDis, bCm, (bAdd || bRem || bEn) ? h('span', { class: 'tsep' }) : null, bOpen, bRf, extras, h('div', { class: 'find' }, find));
+  const grid = h('div', { class: 'grid' });
+  const sItems = h('span'), sErr = h('span', { class: 'err' }), sR = h('span', { class: 'r' });
+  const stat = h('div', { class: 'stat' }, sItems, sErr, sR);
+  const el = h('div', { class: 'pane' }, tb, grid, stat);
+  const flagsFn = cfg.flags || Fl.std;
+  const selRow = () => st.rows.find(r => r['.id'] === st.sel);
+
+  function rowsView() {
+    let rows = st.rows;
+    if (st.find) rows = rows.filter(r => Object.entries(r).some(([k, v]) => k[0] !== '.' && String(v).toLowerCase().includes(st.find)));
+    if (st.sort) {
+      const col = cfg.cols.find(c => c.k === st.sort);
+      const val = r => col && col.k.endsWith('#') ? r[col.k.slice(0, -1)] : (r['_n' + st.sort] ?? r[st.sort]);
+      rows = rows.slice().sort((a, b) => { const x = val(a) ?? '', y = val(b) ?? ''; const nx = +x, ny = +y; const c = (isFinite(nx) && isFinite(ny) && x !== '' && y !== '') ? nx - ny : String(x).localeCompare(String(y), undefined, { numeric: true }); return st.desc ? -c : c; });
+    }
+    return rows;
+  }
+  function render() {
+    const keep = grid.scrollTop, keepL = grid.scrollLeft;
+    const rows = rowsView();
+    const t = h('table', { class: 'g' });
+    const hr = h('tr', null, h('th', { style: 'width:1%' }, cfg.idx ? '#' : ''), cfg.cols.map(c => h('th', { class: st.sort === c.k ? 's' + (st.desc ? ' d' : '') : '', style: c.w ? 'min-width:' + c.w + 'px' : '', onclick: () => { if (st.sort === c.k) st.desc = !st.desc; else { st.sort = c.k; st.desc = false; } render(); } }, c.t)));
+    t.append(h('thead', null, hr));
+    const tb = document.createElement('tbody');
+    const ncol = cfg.cols.length + 1;
+    let html = '';
+    rows.forEach(r => {
+      const i = st.rows.indexOf(r);
+      const fl = flagsFn(r);
+      let cls = [];
+      if (tru(r.disabled)) cls.push('dis');
+      if (tru(r.dynamic)) cls.push('dyn');
+      if (tru(r.invalid)) cls.push('inv');
+      if (r['.id'] === st.sel) cls.push('sel');
+      const id = esc(r['.id']);
+      if (r.comment) html += `<tr class="cm ${r['.id'] === st.sel ? 'sel' : ''}" data-id="${id}"><td></td><td colspan="${ncol - 1}">;;; ${esc(r.comment)}</td></tr>`;
+      html += `<tr class="${cls.join(' ')}" data-id="${id}"><td class="fl">${cfg.idx ? i + '&nbsp;' : ''}${esc(fl)}</td>` + cfg.cols.map(c => {
+        const raw = c.k.endsWith('#') ? '' : r[c.k];
+        const v = c.f ? c.f(raw, r) : raw;
+        return `<td class="${c.cls || ''}">${esc(v)}</td>`;
+      }).join('') + '</tr>';
+    });
+    tb.innerHTML = html;
+    t.append(tb);
+    grid.innerHTML = ''; grid.append(t);
+    grid.scrollTop = keep; grid.scrollLeft = keepL;
+    const nSel = st.sel && st.rows.some(r => r['.id'] === st.sel) ? 1 : 0;
+    sItems.textContent = rows.length + ' item' + (rows.length === 1 ? '' : 's') + (rows.length !== st.rows.length ? ' out of ' + st.rows.length : '') + (nSel ? ' (1 selected)' : '');
+    const r = selRow();
+    [bRem, bEn, bDis, bCm, bOpen, ...extras].forEach(b => b && (b.disabled = !r));
+    if (r && tru(r.dynamic)) [bEn, bDis].forEach(b => b && (b.disabled = true));
+  }
+  let lastTap = 0;
+  grid.addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+    const id = tr.dataset.id; const now = Date.now();
+    if (st.sel === id && now - lastTap < 2000 && now - lastTap > 0) { const r = selRow(); if (r) openItem(cfg, r, w); lastTap = 0; return; }
+    st.sel = id; lastTap = now; render();
+  });
+  grid.addEventListener('dblclick', e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; st.sel = tr.dataset.id; const r = selRow(); if (r) openItem(cfg, r, w); });
+
+  async function act(kind, x) {
+    const r = selRow(); if (!r) return;
+    const id = r['.id'];
+    try {
+      if (kind === 'remove') {
+        if (!await confirmBox((cfg.removeLabel || 'Remove') + ' ' + (cfg.name || 'item') + ' "' + (r.name || r.address || r.user || r['dst-address'] || r.chain || id) + '"?')) return;
+        await S.ros.call(cfg.path, 'remove', { '.id': id }); st.sel = null;
+      } else if (kind === 'enable' || kind === 'disable') {
+        await S.ros.call(cfg.path, 'set', { '.id': id, disabled: kind === 'disable' ? 'yes' : 'no' });
+      } else if (kind === 'comment') {
+        const v = await dialog({ title: 'Comment', text: 'Comment untuk ' + (cfg.name || 'item') + ':', kind: 'i', input: { value: r.comment || '', area: true }, buttons: ['Cancel', 'OK'] });
+        if (v == null) return;
+        await S.ros.call(cfg.path, 'set', { '.id': id, comment: v });
+      } else if (kind === 'x') {
+        await S.ros.call(cfg.path, x.cmd, { '.id': id }); toast(x.t + ': OK');
+      }
+      changed(cfg.path);
+    } catch (e) { alertBox('Couldn\'t ' + (kind === 'x' ? x.t : kind) + ' ' + (cfg.name || 'item') + ' - ' + e.message); }
+  }
+
+  view.refresh = async (silent) => {
+    if (st.busy) return; st.busy = true;
+    if (!silent) sR.textContent = 'memuat…';
+    const t0 = performance.now();
+    try {
+      let rows = await S.ros.print(cfg.path);
+      if (cfg.tail && rows.length > cfg.tail) rows = rows.slice(-cfg.tail);
+      if (cfg.rate) {
+        const now = Date.now(), prev = st.prev, np = {};
+        for (const r of rows) {
+          const p = prev[r['.id']], tx = +r['tx-byte'] || 0, rx = +r['rx-byte'] || 0, txp = +r['tx-packet'] || 0, rxp = +r['rx-packet'] || 0;
+          np[r['.id']] = { t: now, tx, rx, txp, rxp };
+          if (p) {
+            const dt = Math.max(0.2, (now - p.t) / 1000);
+            const a = Math.max(0, (tx - p.tx) * 8 / dt), b = Math.max(0, (rx - p.rx) * 8 / dt);
+            r._tx = fBps(a); r._rx = fBps(b); r._n_tx = a; r._n_rx = b;
+            r._txp = Math.round(Math.max(0, (txp - p.txp) / dt)) + ''; r._rxp = Math.round(Math.max(0, (rxp - p.rxp) / dt)) + '';
+          } else { r._tx = r._rx = '0 bps'; r._txp = r._rxp = '0'; }
+        }
+        st.prev = np;
+      }
+      const wasBottom = cfg.tail && grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 30;
+      st.rows = rows; st.err = ''; sErr.textContent = '';
+      render();
+      if (cfg.tail && (wasBottom || !silent)) grid.scrollTop = grid.scrollHeight;
+      sR.textContent = Math.round(performance.now() - t0) + ' ms';
+    } catch (e) {
+      sErr.textContent = e.message.split('\n')[0]; sR.textContent = '';
+      if (!silent && !st.rows.length) render();
+    } finally { st.busy = false; }
+  };
+  const onCh = e => { if (e.detail === cfg.path && view.visible) view.refresh(true); };
+  bus.addEventListener('changed', onCh);
+  const stop = startPoll(view, cfg.refresh || 8000, w);
+  view.destroy = () => { stop(); bus.removeEventListener('changed', onCh); };
+  view.el = el;
+  render();
+  return view;
+}
+
+/* ---------- Form (item edit / singleton) ---------- */
+const refCache = {};
+async function refOptions(spec) {
+  const [path, key = 'name'] = spec.split(':');
+  const ck = spec + '|' + (S.ros && S.ros.label);
+  if (refCache[ck] && Date.now() - refCache[ck].t < 20000) return refCache[ck].v;
+  try { const rows = await S.ros.print(path); const v = [...new Set(rows.map(r => r[key]).filter(Boolean))]; refCache[ck] = { t: Date.now(), v }; return v; } catch (e) { return []; }
+}
+let dlSeq = 0;
+function fieldInput(f, val) {
+  const v = val ?? '';
+  if (f.type === 'ro') { const i = h('input', { class: 'f', readonly: true }); i.value = f.f ? f.f(v) : v; return i; }
+  if (f.type === 'check') { const c = h('input', { type: 'checkbox' }); c.checked = tru(v); const l = h('label', { class: 'ck' }, c, ''); l.get = () => c.checked ? 'yes' : 'no'; l.orig = tru(v) ? 'yes' : 'no'; l.set = x => c.checked = tru(x); return l; }
+  if (f.type === 'select') { const opts = [...f.o]; if (!opts.includes(v)) opts.unshift(v); const s = h('select', { class: 'f' }, opts.map(o => h('option', { value: o }, o === '' ? '—' : o))); s.value = v; return s; }
+  if (f.type === 'area') { const t = h('textarea', { class: 'f', rows: isMobile() ? 8 : 6, spellcheck: 'false', autocapitalize: 'off' }); t.value = v; return t; }
+  if (f.type === 'ref') {
+    const id = 'dl' + (++dlSeq); const dl = h('datalist', { id });
+    const i = h('input', { class: 'f', list: id, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }); i.value = v;
+    refOptions(f.o).then(opts => opts.forEach(o => dl.append(h('option', { value: o }))));
+    const wrap = h('div', { style: 'display:flex' }, i, dl); wrap.get = () => i.value; wrap.set = x => i.value = x; wrap.inp = i; return wrap;
+  }
+  const i = h('input', { class: 'f', type: f.type === 'pass' ? 'password' : 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }); i.value = f.type === 'pass' ? '' : v; return i;
+}
+const getVal = el => el.get ? el.get() : el.value;
+
+function FormView(cfg, w, item, single) {
+  const view = { visible: true };
+  const ro = !!cfg.ro || (item && !cfg.fields);
+  let fields = cfg.fields;
+  if (!fields && item) fields = Object.keys(item).filter(k => k[0] !== '.' && k[0] !== '_').map(k => F(k, k, 'ro', null, /byte/.test(k) ? fBytes : null));
+  let data = item ? { ...item } : {};
+  const inputs = {};
+  const grid = h('div', { class: 'fgrid' });
+  const gauge = cfg.gauge ? h('div', { class: 'gauge' }, h('i'), h('span')) : null;
+  const build = () => {
+    grid.innerHTML = '';
+    for (const f of fields) {
+      const inp = fieldInput(ro && f.type !== 'check' ? { ...f, type: 'ro' } : f, data[f.k]);
+      inputs[f.k] = inp;
+      grid.append(h('div', { class: 'lb' }, f.t + ':'), inp);
+    }
+    if (gauge) grid.append(h('div', { class: 'lb' }, 'CPU:'), gauge);
+  };
+  build();
+  const sErr = h('span', { class: 'err' }), sR = h('span', { class: 'r' });
+  const stat = h('div', { class: 'stat' }, sErr, sR);
+  const body = h('div', { class: 'fbody' }, grid);
+  const btns = h('div', { class: 'fbtn' });
+  const el = h('div', { class: 'pane' }, h('div', { class: 'fwrap' }, body, btns), stat);
+
+  const collect = () => {
+    const out = {};
+    for (const f of fields) {
+      if (f.type === 'ro') continue;
+      const el = inputs[f.k]; const v = getVal(el);
+      if (single || item) {
+        const o = f.type === 'check' ? el.orig : (data[f.k] ?? '');
+        if (f.type === 'pass') { if (v) out[f.k] = v; continue; }
+        if (v !== o) out[f.k] = v;
+      } else if (v !== '' && !(f.type === 'check' && v === 'no')) out[f.k] = v;
+    }
+    return out;
+  };
+  const save = async () => {
+    const a = collect();
+    sErr.textContent = '';
+    try {
+      if (single) { if (Object.keys(a).length) await S.ros.call(cfg.path, 'set', a); }
+      else if (item) { if (Object.keys(a).length) await S.ros.call(cfg.path, 'set', { '.id': item['.id'], ...a }); }
+      else { const r = await S.ros.call(cfg.path, 'add', a); const nid = r.done.ret || (r.done['.id']); if (nid) item = { '.id': nid, ...a }; }
+      changed(cfg.path);
+      return true;
+    } catch (e) {
+      alertBox('Couldn\'t ' + (single || item ? 'change' : 'add New') + ' ' + (cfg.name || w.title) + ' - ' + e.message);
+      return false;
+    }
+  };
+  const B = (t, fn, def) => h('button', { class: 'btn' + (def ? ' def' : ''), onclick: fn }, t);
+  if (single) {
+    if (!ro) btns.append(B('OK', async () => { if (await save()) closeWin(w); }, true), B('Cancel', () => closeWin(w)), B('Apply', async () => { if (await save()) view.refresh(); }));
+    else btns.append(B('OK', () => closeWin(w), true));
+  } else {
+    if (!ro) btns.append(B('OK', async () => { if (await save()) closeWin(w); }, true), B('Cancel', () => closeWin(w)), B('Apply', async () => { if (await save()) { w.setTitle(titleFor(cfg, item || {})); refreshItem(); } }));
+    else btns.append(B('OK', () => closeWin(w), true));
+    if (item && !ro && cfg.toggle !== false && !tru(item.dynamic)) {
+      const bt = B(tru(item.disabled) ? 'Enable' : 'Disable', async () => {
+        try { const d = !tru(data.disabled); await S.ros.call(cfg.path, 'set', { '.id': item['.id'], disabled: d ? 'yes' : 'no' }); data.disabled = String(d); bt.textContent = d ? 'Enable' : 'Disable'; changed(cfg.path); } catch (e) { alertBox(e.message); }
+      });
+      btns.append(bt);
+    }
+    if (item && !ro && cfg.comment !== false) btns.append(B('Comment', async () => {
+      const v = await dialog({ title: 'Comment', text: 'Comment:', input: { value: data.comment || '', area: true }, buttons: ['Cancel', 'OK'] });
+      if (v == null) return; try { await S.ros.call(cfg.path, 'set', { '.id': item['.id'], comment: v }); data.comment = v; changed(cfg.path); } catch (e) { alertBox(e.message); }
+    }));
+    if (item && !ro && cfg.add !== false) btns.append(B('Copy', () => { const c = { ...data }; delete c['.id']; openItem(cfg, null, w, c); }));
+    if (item && (cfg.remove ?? !ro) !== false && (!ro || cfg.remove)) btns.append(B(cfg.removeLabel || 'Remove', async () => {
+      if (!await confirmBox((cfg.removeLabel || 'Remove') + ' ' + (cfg.name || 'item') + '?')) return;
+      try { await S.ros.call(cfg.path, 'remove', { '.id': item['.id'] }); changed(cfg.path); closeWin(w); } catch (e) { alertBox(e.message); }
+    }));
+  }
+  if (item && item.comment) body.prepend(h('div', { style: 'margin:0 0 8px;color:#555' }, ';;; ' + item.comment));
+
+  async function refreshItem() {
+    if (!item || !item['.id']) return;
+    try { const rows = await S.ros.print(cfg.path); const r = rows.find(x => x['.id'] === item['.id']); if (r) { data = { ...r }; build(); } } catch (e) {}
+  }
+  view.refresh = async (silent) => {
+    if (!single) return;
+    const t0 = performance.now();
+    try {
+      const rows = await S.ros.print(cfg.path); const r = rows[0] || {};
+      const focused = document.activeElement && grid.contains(document.activeElement);
+      if (silent && !ro && focused) return;
+      data = { ...r };
+      if (silent && !ro) { for (const f of fields) { if (f.type === 'ro' || f.k === 'time' || f.k === 'date') { const i = inputs[f.k]; if (i && !i.get) i.value = f.f ? f.f(data[f.k] ?? '') : (data[f.k] ?? ''); } } }
+      else build();
+      if (gauge) { const l = +r['cpu-load'] || 0; gauge.querySelector('i').style.width = l + '%'; gauge.querySelector('span').textContent = l + '%'; }
+      sErr.textContent = ''; sR.textContent = Math.round(performance.now() - t0) + ' ms';
+    } catch (e) { sErr.textContent = e.message.split('\n')[0]; }
+  };
+  const stop = single ? startPoll(view, cfg.refresh, w) : () => {};
+  view.destroy = stop;
+  view.el = el;
+  return view;
+}
+function titleFor(cfg, item) {
+  const n = item.name || item.address || item.user || item['dst-address'] || item['service-name'] || item.host || item['mac-address'] || item.interface || '';
+  return (cfg.name || 'Item') + ' <' + (n || (item['.id'] ? item['.id'] : 'New')) + '>';
+}
+function openItem(cfg, item, parentWin, preset) {
+  const id = item ? cfg.path + '#' + item['.id'] : cfg.path + '#new' + Date.now();
+  openWin(null, {
+    id, title: item ? titleFor(cfg, item) : 'New ' + (cfg.name || 'Item'), def: { w: 460, h: Math.min(560, 140 + (cfg.fields ? cfg.fields.length : 10) * 28) },
+    build: w => { const v = FormView(cfg, w, item || (preset ? null : null), false); if (preset) { /* copy */ for (const [k, val] of Object.entries(preset)) { const f = (cfg.fields || []).find(x => x.k === k); if (!f || f.type === 'ro') continue; const inp = v.el.querySelectorAll('.fgrid > :not(.lb)')[(cfg.fields || []).indexOf(f)]; if (inp) { if (inp.set) inp.set(val); else inp.value = val; } } } w.body.append(v.el); w.cleanup.push(v.destroy); }
+  });
+}
+
+/* ---------- Ping ---------- */
+function buildPing(w) {
+  const addr = h('input', { class: 'f', placeholder: '8.8.8.8', autocapitalize: 'off' }); addr.value = LS.get('ping.addr', '8.8.8.8');
+  const cnt = h('input', { class: 'f', inputmode: 'numeric' }); cnt.value = '5';
+  const size = h('input', { class: 'f', inputmode: 'numeric', placeholder: '56' });
+  const ifc = fieldInput(F('interface', 'Interface', 'ref', '/interface'), '');
+  const grid = h('div', { class: 'grid' }); const sum = h('span'); const err = h('span', { class: 'err' });
+  const go = h('button', { class: 'btn def' }, 'Start');
+  const fg = h('div', { class: 'fgrid' }, h('div', { class: 'lb' }, 'Ping To:'), addr, h('div', { class: 'lb' }, 'Interface:'), ifc, h('div', { class: 'lb' }, 'Packet Count:'), cnt, h('div', { class: 'lb' }, 'Packet Size:'), size);
+  const draw = rows => {
+    grid.innerHTML = '<table class="g"><thead><tr><th>Seq #</th><th style="min-width:110px">Host</th><th>Time</th><th>Reply Size</th><th>TTL</th><th style="min-width:80px">Status</th></tr></thead><tbody>' +
+      rows.map(r => `<tr class="${r.status ? 'inv' : ''}"><td class="n">${esc(r.seq)}</td><td>${esc(r.host)}</td><td class="n">${esc(r.time || '')}</td><td class="n">${esc(r.size || '')}</td><td class="n">${esc(r.ttl || '')}</td><td>${esc(r.status || '')}</td></tr>`).join('') + '</tbody></table>';
+  };
+  go.onclick = async () => {
+    if (!addr.value.trim()) return; LS.set('ping.addr', addr.value.trim());
+    go.disabled = true; go.textContent = 'Running…'; err.textContent = ''; sum.textContent = ''; draw([]);
+    const a = { address: addr.value.trim(), count: String(Math.min(50, +cnt.value || 5)) };
+    if (size.value) a.size = size.value; const ifv = getVal(ifc); if (ifv) a.interface = ifv;
+    try {
+      const r = await S.ros.call('', 'ping', a); draw(r.re); const l = r.re[r.re.length - 1] || {};
+      sum.textContent = `${l.sent || 0} sent  ${l.received || 0} received  ${l['packet-loss'] || 0}% packet loss` + (l['avg-rtt'] ? `  min/avg/max ${l['min-rtt']}/${l['avg-rtt']}/${l['max-rtt']}` : '');
+    } catch (e) { err.textContent = e.message.split('\n')[0]; }
+    go.disabled = false; go.textContent = 'Start';
+  };
+  draw([]);
+  w.body.append(h('div', { class: 'pane' }, h('div', { class: 'fwrap', style: 'flex:none' }, h('div', { class: 'fbody' }, fg), h('div', { class: 'fbtn' }, go, h('button', { class: 'btn', onclick: () => closeWin(w) }, 'Close'))), grid, h('div', { class: 'stat' }, sum, err)));
+}
+
+/* ---------- Terminal ---------- */
+function fmtTable(rows, cfg) {
+  if (!rows.length) return '(tidak ada data)';
+  const cols = cfg ? cfg.cols.filter(c => !c.k.startsWith('_') && !c.k.endsWith('#')).map(c => c.k) : Object.keys(rows[0]).filter(k => k[0] !== '.').slice(0, 7);
+  const flags = cfg ? (cfg.flags || Fl.std) : Fl.std;
+  const data = rows.map((r, i) => [String(i), flags(r), ...cols.map(c => String(r[c] ?? ''))]);
+  const head = ['#', '', ...cols.map(c => c.toUpperCase())];
+  const wd = head.map((hh, i) => Math.min(28, Math.max(hh.length, ...data.map(d => d[i].length))));
+  const line = a => a.map((x, i) => (x.length > wd[i] ? x.slice(0, wd[i] - 1) + '…' : x).padEnd(wd[i])).join(' ').trimEnd();
+  let out = line(head) + '\n';
+  rows.forEach((r, i) => { if (r.comment) out += '   ;;; ' + r.comment + '\n'; out += line(data[i]) + '\n'; });
+  return out.trimEnd();
+}
+function buildTerminal(w) {
+  const out = h('div', { class: 'term' });
+  const ident = { v: 'MikroTik' };
+  const prompt = () => `[${S.ros.c.user}@${ident.v}] > `;
+  const pl = h('span'); const inp = h('input', { autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'send' });
+  const write = (t, cls) => { const s = h('span', { class: cls || '' }, t + '\n'); out.append(s); out.scrollTop = out.scrollHeight; };
+  const hist = LS.get('term.hist', []); let hi = hist.length;
+  write('MobiBox Terminal — sesi ' + S.ros.label, 'hi');
+  write('Ketik perintah RouterOS, mis: /interface print, /ppp active print, /ip address print, /system resource print\n"clear" untuk membersihkan layar.  Perintah selain "print" dijalankan sebagai script (RouterOS v7).\n');
+  S.ros.print('/system/identity').then(r => { ident.v = (r[0] && r[0].name) || 'MikroTik'; pl.textContent = prompt(); }).catch(() => { pl.textContent = prompt(); });
+  pl.textContent = prompt();
+  inp.addEventListener('keydown', async e => {
+    if (e.key === 'ArrowUp') { if (hi > 0) inp.value = hist[--hi]; e.preventDefault(); return; }
+    if (e.key === 'ArrowDown') { inp.value = hi < hist.length - 1 ? hist[++hi] : (hi = hist.length, ''); e.preventDefault(); return; }
+    if (e.key !== 'Enter') return;
+    const cmd = inp.value.trim(); inp.value = '';
+    write(prompt() + cmd, 'pr'); if (!cmd) return;
+    hist.push(cmd); if (hist.length > 100) hist.shift(); hi = hist.length; LS.set('term.hist', hist);
+    if (cmd === 'clear' || cmd === 'cls') { out.innerHTML = ''; return; }
+    if (cmd === 'quit' || cmd === 'exit') { closeWin(w); return; }
+    inp.disabled = true;
+    try {
+      const m = cmd.match(/^(\/[\w\- /]*?)\s*(?:\/|\s)print(?:\s+.*)?$/);
+      if (m) {
+        const path = '/' + m[1].replace(/^\//, '').trim().split(/[\s/]+/).join('/');
+        const rows = await S.ros.print(path);
+        const cfg = PATHCFG[path];
+        if (cfg && cfg.single || (rows.length === 1 && !rows[0]['.id'])) write(Object.entries(rows[0] || {}).filter(([k]) => k[0] !== '.').map(([k, v]) => k.padStart(22) + ': ' + v).join('\n'));
+        else write(fmtTable(rows, cfg), 'tbl');
+      } else {
+        const r = await S.ros.call('', 'execute', { script: cmd, 'as-string': '' });
+        const ret = r.done.ret ?? (r.re[0] && r.re[0].ret) ?? '';
+        if (ret) write(String(ret).replace(/\r/g, ''));
+        if (/identity set/.test(cmd)) S.ros.print('/system/identity').then(r => { ident.v = r[0] && r[0].name || ident.v; pl.textContent = prompt(); }).catch(() => {});
+      }
+    } catch (e2) { write('failure: ' + e2.message, 'er'); }
+    inp.disabled = false; inp.focus();
+  });
+  w.onFocus = () => { if (!isMobile()) setTimeout(() => inp.focus(), 30); };
+  out.addEventListener('click', () => inp.focus());
+  w.body.append(out, h('div', { class: 'tin' }, pl, inp));
+  if (!isMobile()) setTimeout(() => inp.focus(), 50);
+}
+
+/* =========================================================
+   Menu
+   ========================================================= */
+function icon(i) { return h('span', { class: 'ic', style: 'background:' + i.bg }, i.s); }
+let fly = null;
+function closeFly() { if (fly) { fly.remove(); fly = null; } document.querySelectorAll('.mi.hot').forEach(x => x.classList.remove('hot')); }
+function runMenu(it) {
+  closeFly();
+  if (it.w) openWin(it.w);
+  else if (it.act === 'exit') disconnect(true);
+  else if (it.act === 'reboot' || it.act === 'shutdown') sysAction(it.act);
+}
+async function sysAction(a) {
+  closeDrawer();
+  if (!await confirmBox(a === 'reboot' ? 'Reboot router sekarang?' : 'Matikan (shutdown) router? Router harus dinyalakan manual.', a === 'reboot' ? 'Reboot' : 'Shutdown')) return;
+  try { await S.ros.call('/system', a); toast('Perintah ' + a + ' dikirim'); setTimeout(() => disconnect(false), 800); }
+  catch (e) { if (/timeout|closed|reset|EOF/i.test(e.message)) { toast('Router sedang ' + a); disconnect(false); } else alertBox(e.message); }
+}
+function buildMenu() {
+  const m = $('#menu'); m.innerHTML = '';
+  for (const it of MENU) {
+    const row = h('div', { class: 'mi' }, icon(it.i), h('span', null, it.t), it.sub ? h('span', { class: 'ar' }, '▶') : null);
+    m.append(row);
+    if (!it.sub) { row.onclick = () => runMenu(it); continue; }
+    const sub = h('div', { class: 'sub' }, it.sub.map(s => h('div', { class: 'mi', onclick: e => { e.stopPropagation(); runMenu(s); } }, h('span', null, s.t))));
+    m.append(sub);
+    row.onclick = e => {
+      e.stopPropagation();
+      if (isMobile()) { const o = sub.classList.toggle('open'); row.querySelector('.ar').textContent = o ? '▼' : '▶'; return; }
+      const was = row.classList.contains('hot'); closeFly(); if (was) return;
+      row.classList.add('hot');
+      const r = row.getBoundingClientRect();
+      fly = h('div', { class: 'fly' }, it.sub.map(s => h('div', { class: 'mi', onclick: e2 => { e2.stopPropagation(); runMenu(s); } }, h('span', null, s.t))));
+      document.body.append(fly);
+      const fh = fly.offsetHeight; fly.style.left = (r.right + 1) + 'px'; fly.style.top = Math.max(2, Math.min(r.top, innerHeight - fh - 4)) + 'px';
+    };
+  }
+}
+document.addEventListener('click', e => { if (fly && !e.target.closest('.fly')) closeFly(); });
+function closeDrawer() { document.body.classList.remove('drawer'); }
+
+/* =========================================================
+   Login / session
+   ========================================================= */
+const DEFPORT = { api: 8728, http: 80, https: 443 };
+let lTab = 'managed', lSel = null, neigh = [];
+function managed() { return LS.get('managed', []); }
+function renderLogin() {
+  const g = $('#lGrid'); const q = $('#lFind').value.toLowerCase();
+  let rows, cols;
+  if (lTab === 'managed') {
+    rows = managed().filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+    cols = [['host', 'Address', 130], ['user', 'User', 80], ['proto', 'Protokol', 70], ['note', 'Note', 120]];
+  } else {
+    rows = neigh.filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+    cols = [['mac', 'MAC Address', 130], ['ip', 'IP Address', 110], ['identity', 'Identity', 110], ['version', 'Version', 110], ['board', 'Board', 100], ['uptime', 'Uptime', 80]];
+  }
+  g.innerHTML = '<table class="g"><thead><tr>' + cols.map(c => `<th style="min-width:${c[2]}px">${c[1]}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map((r, i) => `<tr data-i="${i}" class="${lSel === (r.host || r.mac) ? 'sel' : ''}">` + cols.map(c => `<td>${esc(c[0] === 'proto' ? (r.proto || '').toUpperCase() : r[c[0]])}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  $('#lStat').textContent = rows.length + ' items';
+  g.onclick = e => {
+    const tr = e.target.closest('tr[data-i]'); if (!tr) return; const r = rows[+tr.dataset.i];
+    if (lTab === 'managed') { lSel = r.host; $('#lHost').value = r.host; $('#lUser').value = r.user || 'admin'; $('#lPass').value = r.pass || ''; $('#lProto').value = r.proto || 'api'; $('#lPort').value = r.port || DEFPORT[r.proto || 'api']; $('#lKeep').checked = !!r.pass; }
+    else { lSel = r.mac; $('#lHost').value = r.ip || ''; }
+    renderLogin();
+  };
+  g.ondblclick = () => connect();
+  $('#lRem').hidden = lTab !== 'managed'; $('#lRefresh').hidden = lTab !== 'neighbors';
+}
+function saveManaged() {
+  const host = $('#lHost').value.trim(); if (!host) return;
+  const list = managed().filter(r => r.host !== host);
+  list.unshift({ host, user: $('#lUser').value.trim(), proto: $('#lProto').value, port: $('#lPort').value.trim(), pass: $('#lKeep').checked ? $('#lPass').value : '', note: (managed().find(r => r.host === host) || {}).note || '' });
+  LS.set('managed', list.slice(0, 50)); lSel = host; renderLogin();
+}
+async function discover() {
+  if (!NATIVE) { $('#lStat').textContent = 'Neighbors (MNDP) hanya tersedia di APK Android'; return; }
+  $('#lStat').textContent = 'Mencari router di jaringan…';
+  try { const r = await nativeCall('discover', 5000); neigh = r.list || []; } catch (e) { $('#lStat').textContent = e.message; return; }
+  renderLogin();
+}
+async function connect(demo) {
+  let ros;
+  if (demo) ros = new Demo();
+  else {
+    const host = $('#lHost').value.trim(); if (!host) { alertBox('Isi alamat router di "Connect To".', 'w', 'Login'); return; }
+    const proto = $('#lProto').value; const port = $('#lPort').value.trim() || DEFPORT[proto];
+    ros = new Ros({ host, proto, port, user: $('#lUser').value.trim() || 'admin', pass: $('#lPass').value });
+  }
+  const b = $('#bConnect'); b.disabled = true; b.textContent = 'Connecting…';
+  try {
+    const id = await ros.print('/system/identity');
+    S.ros = ros;
+    if (!demo) { saveManaged(); LS.set('last', { host: ros.c.host, user: ros.c.user, proto: ros.c.proto, port: ros.c.port }); }
+    enterApp((id[0] && id[0].name) || '');
+  } catch (e) { ros.close && ros.close(); alertBox('Gagal terhubung:\n' + e.message, 'e', 'Login'); }
+  b.disabled = false; b.textContent = 'Connect';
+}
+function enterApp(identity) {
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#sessLbl').textContent = S.ros.label + (identity ? ' (' + identity + ')' : '');
+  document.title = identity ? identity + ' – MobiBox' : 'MobiBox';
+  buildMenu(); renderBar();
+  const mon = async () => { if (document.hidden || !S.ros) return; try { const r = (await S.ros.print('/system/resource'))[0] || {}; $('#mon').textContent = `CPU: ${r['cpu-load']}%  ·  Uptime: ${r.uptime}  ·  Free RAM: ${fBytes(r['free-memory'])}`; } catch (e) { $('#mon').textContent = ''; } };
+  mon(); S.monTimer = setInterval(mon, 5000);
+  if (!isMobile()) openWin('resource'); else document.body.classList.add('drawer');
+}
+async function disconnect(ask) {
+  if (ask && !await confirmBox('Putuskan sesi ' + S.ros.label + '?', 'Disconnect')) return;
+  clearInterval(S.monTimer);
+  [...S.wins].forEach(closeWin);
+  try { S.ros && S.ros.close(); } catch (e) {}
+  S.ros = null; closeDrawer(); closeFly();
+  $('#app').hidden = true; $('#login').hidden = false; document.title = 'MobiBox'; renderLogin();
+}
+
+/* Android back button */
+window.__onBack = () => {
+  if (modalOpen) { modalOpen(); return true; }
+  if (fly) { closeFly(); return true; }
+  if (document.body.classList.contains('drawer') && S.act) { closeDrawer(); return true; }
+  if (S.act) { closeWin(S.act); return true; }
+  if (S.ros) { if (!document.body.classList.contains('drawer')) { document.body.classList.add('drawer'); return true; } disconnect(true); return true; }
+  return false;
+};
+
+/* =========================================================
+   Init
+   ========================================================= */
+(function init() {
+  const last = LS.get('last', null);
+  if (last) { $('#lHost').value = last.host; $('#lUser').value = last.user; $('#lProto').value = last.proto; $('#lPort').value = last.port; const m = managed().find(r => r.host === last.host); if (m && m.pass) { $('#lPass').value = m.pass; $('#lKeep').checked = true; } }
+  else $('#lPort').value = DEFPORT.api;
+  if (!NATIVE) { $('#lProto').value = last && last.proto !== 'api' ? last.proto : 'http'; if (!last) $('#lPort').value = 80; const n = $('#lNote'); n.hidden = false; n.innerHTML = '<b>Mode browser:</b> koneksi langsung ke router dari browser biasanya diblokir (CORS). Untuk koneksi sungguhan pakai <b>APK Android</b>. Di sini Anda bisa mencoba semua menu lewat <b>Mode Demo</b>.'; }
+  $('#lProto').onchange = () => { $('#lPort').value = DEFPORT[$('#lProto').value]; };
+  $('#lShow').onchange = e => $('#lPass').type = e.target.checked ? 'text' : 'password';
+  $('#bConnect').onclick = () => connect(false);
+  $('#bDemo').onclick = () => connect(true);
+  $('#bAdd').onclick = saveManaged;
+  $('#lPass').addEventListener('keydown', e => { if (e.key === 'Enter') connect(false); });
+  $('#lFind').oninput = renderLogin;
+  $('#lRem').onclick = () => { if (!lSel) return; LS.set('managed', managed().filter(r => r.host !== lSel)); lSel = null; renderLogin(); };
+  $('#lRefresh').onclick = discover;
+  document.querySelectorAll('#lTabs .tab').forEach(t => t.onclick = () => { lTab = t.dataset.t; document.querySelectorAll('#lTabs .tab').forEach(x => x.classList.toggle('on', x === t)); lSel = null; renderLogin(); if (lTab === 'neighbors' && !neigh.length) discover(); });
+  $('#ham').onclick = () => document.body.classList.toggle('drawer');
+  $('#shade').onclick = closeDrawer;
+  $('#bDisc').onclick = () => disconnect(true);
+  renderLogin();
+})();
+</script>
+</body>
+</html>
